@@ -57,7 +57,7 @@ from collections import Counter
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from sklearn.preprocessing import normalize
-from models.schemas import Topic, Subtopic, Priority
+from aura_core.schemas import Topic, Subtopic, Priority
 
 # ── NLTK ──────────────────────────────────────────────────────────
 for _res, _name in [

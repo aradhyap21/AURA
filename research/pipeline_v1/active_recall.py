@@ -5,7 +5,7 @@ Builds interactive recall prompts from notes and QA pairs, and evaluates
 user answers using token-overlap (Jaccard) scoring.
 """
 
-from models import RecallPrompt
+from legacy_models import RecallPrompt
 
 
 def evaluate_answer(user_answer: str, expected_answer: str) -> dict:

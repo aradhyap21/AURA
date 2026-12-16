@@ -12,7 +12,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from models import VALID_BLOOM_LEVELS
+from legacy_models import VALID_BLOOM_LEVELS
 
 
 # ---------------------------------------------------------------------------
@@ -65,7 +65,7 @@ def test_property_17_bloom_level_enumeration_integrity(qa_pairs):
 
 def test_qapair_rejects_invalid_bloom_level():
     """QAPair.__post_init__ must raise ValueError for an invalid bloom_level."""
-    from models import QAPair
+    from legacy_models import QAPair
 
     with pytest.raises(ValueError, match="bloom_level"):
         QAPair(
@@ -78,7 +78,7 @@ def test_qapair_rejects_invalid_bloom_level():
 
 def test_qapair_accepts_all_valid_bloom_levels():
     """QAPair must accept each of the four valid Bloom levels without error."""
-    from models import QAPair
+    from legacy_models import QAPair
 
     for level in VALID_BLOOM_LEVELS:
         pair = QAPair(

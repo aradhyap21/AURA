@@ -1,6 +1,6 @@
 """
 Generate actual architecture diagrams for the AURA report.
-Saves PNG files to c:\aura\2\diagrams\
+Saves PNG files next to this script.
 """
 import os, math
 import matplotlib
@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 
-DIAG_DIR = r"c:\aura\2\diagrams"
+DIAG_DIR = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(DIAG_DIR, exist_ok=True)
 
 W, H = 14, 9   # figure size inches

@@ -1,6 +1,6 @@
 import os
 import torch
-import streamlit as st
+from functools import lru_cache
 from transformers import BartForConditionalGeneration, BartTokenizer
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
@@ -9,7 +9,7 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 _MODEL_PATH = "./bart-finetuned" if os.path.isdir("./bart-finetuned") else "facebook/bart-large-cnn"
 
 
-@st.cache_resource
+@lru_cache(maxsize=1)
 def load_summarizer():
     """Load and cache the BART summarization model and tokenizer on GPU if available."""
     tokenizer = BartTokenizer.from_pretrained(_MODEL_PATH)

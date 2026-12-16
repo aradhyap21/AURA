@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { QuizSession } from "@/lib/api/types";
@@ -7,12 +10,13 @@ export function QuizSummary({ session, topicHref, reviseHref, onWritten, written
   session: QuizSession; topicHref: string; reviseHref: string; onWritten: () => void; writtenPending: boolean;
 }) {
   const s = session.summary;
+  useEffect(() => { if (s) document.getElementById("quiz-summary-heading")?.focus(); }, [!!s]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return null;
   const placement = session.mode === "placement";
   const right = session.answers.filter((a) => a.correct).length;
   return (
     <section aria-label="Results" className="space-y-5 rounded-2xl border border-line bg-card p-6 text-ink">
-      <h1 className="font-display text-3xl">
+      <h1 id="quiz-summary-heading" tabIndex={-1} className="font-display text-3xl outline-none focus-visible:outline-2 focus-visible:outline-accent">
         {placement ? `You start at ${BLOOM_NAMES[s.endLevel]}` : `You reached ${BLOOM_NAMES[s.endLevel]}`}
       </h1>
       {!placement && <p>{BLOOM_NAMES[s.startLevel]} → {BLOOM_NAMES[s.endLevel]}</p>}

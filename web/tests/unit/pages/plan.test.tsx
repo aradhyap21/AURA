@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Suspense } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError, api } from '@/lib/api/client';
+import { defaultHours } from '@/components/plan/HoursPicker';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -45,7 +47,7 @@ describe('Plan page', () => {
     await renderPage();
     await build();
     expect(within(rows()[0]).getByText('CPU Scheduling Algorithms: fix misconception')).toBeInTheDocument();
-    const mins = rows().reduce((a, r) => a + (/(?:(\d+) h)? ?(?:(\d+) min)?/.exec(r.querySelector('span.w-20')!.textContent!)!.slice(1).reduce((t, v, i) => t + Number(v ?? 0) * (i ? 1 : 60), 0)), 0);
+    const mins = Number(screen.getByTestId('plan-total').getAttribute('data-planned'));
     expect(mins).toBeLessThanOrEqual(120);
   });
 
@@ -70,5 +72,96 @@ describe('Plan page', () => {
     await renderPage();
     await screen.findByText(/planned of 2 h/);
     expect(within(rows()[0]).getByText(/:/).textContent).toBe(second);
+  });
+
+  it('keeps focus on a move button after pressing up', async () => {
+    await renderPage();
+    await build();
+    const id = rows()[1].getAttribute('data-step-id');
+    await userEvent.click(within(rows()[1]).getByRole('button', { name: /Move up/ }));
+    await waitFor(() => expect(rows()[0].getAttribute('data-step-id')).toBe(id));
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-move')).toBeTruthy());
+    expect(rows()[0].contains(document.activeElement)).toBe(true);
+    // now first: focus moved to the opposite (down) button
+    expect(document.activeElement?.getAttribute('data-move')).toBe('down');
+    expect(screen.getByText(/Moved to position 1 of/)).toBeInTheDocument();
+  });
+
+  it('persists two ticks on different steps', async () => {
+    const first = await renderPage();
+    await build();
+    await userEvent.click(within(rows()[0]).getByRole('checkbox'));
+    await waitFor(() => expect(within(rows()[0]).getByRole('checkbox')).toBeChecked());
+    await userEvent.click(within(rows()[1]).getByRole('checkbox'));
+    await waitFor(() => expect(within(rows()[1]).getByRole('checkbox')).toBeChecked());
+    first.unmount();
+    await renderPage();
+    await screen.findByText(/planned of 2 h/);
+    expect(within(rows()[0]).getByRole('checkbox')).toBeChecked();
+    expect(within(rows()[1]).getByRole('checkbox')).toBeChecked();
+  });
+
+  it('moves down and marks the ends as aria-disabled', async () => {
+    await renderPage();
+    await build();
+    expect(within(rows()[0]).getByRole('button', { name: /Move up/ })).toHaveAttribute('aria-disabled', 'true');
+    const last = rows()[rows().length - 1];
+    expect(within(last).getByRole('button', { name: /Move down/ })).toHaveAttribute('aria-disabled', 'true');
+    const id = rows()[0].getAttribute('data-step-id');
+    await userEvent.click(within(rows()[0]).getByRole('button', { name: /Move down/ }));
+    await waitFor(() => expect(rows()[1].getAttribute('data-step-id')).toBe(id));
+  });
+
+  it('rebuilds through a dialog with hours, and Cancel/Escape keep the plan', async () => {
+    await renderPage();
+    await build();
+    await userEvent.click(within(rows()[0]).getByRole('checkbox'));
+    await waitFor(() => expect(within(rows()[0]).getByRole('checkbox')).toBeChecked());
+    await userEvent.click(screen.getByRole('button', { name: 'Rebuild plan' }));
+    let dlg = await screen.findByRole('dialog');
+    expect(within(dlg).getByText(/Some steps are ticked/)).toBeInTheDocument();
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Keep current plan' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole('button', { name: 'Rebuild plan' }));
+    await screen.findByRole('dialog');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(within(rows()[0]).getByRole('checkbox')).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Rebuild plan' }));
+    dlg = await screen.findByRole('dialog');
+    await userEvent.click(within(dlg).getByRole('button', { name: '3 h' }));
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Rebuild' }));
+    await screen.findByText(/planned of 3 h/);
+    expect(within(rows()[0]).getByRole('checkbox')).not.toBeChecked();
+  });
+
+  it('shows an ErrorState when the save is rejected with 400', async () => {
+    await renderPage();
+    await build();
+    vi.spyOn(api, 'updatePlan').mockRejectedValueOnce(new ApiError(400, 'invalid', 'The plan changed. Reload and try again.'));
+    await userEvent.click(within(rows()[0]).getByRole('checkbox'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The plan changed. Reload and try again.');
+    vi.restoreAllMocks();
+  });
+
+  it('rejects non quarter-hour custom values', async () => {
+    await renderPage();
+    const input = await screen.findByLabelText('Custom hours');
+    await userEvent.clear(input);
+    await userEvent.type(input, '1.3');
+    expect(screen.getByText('Use quarter-hour steps, e.g. 1.25')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Build my plan' })).toBeDisabled();
+  });
+});
+
+describe('defaultHours', () => {
+  const at = (h: number, m = 0) => new Date(2026, 5, 1, h, m);
+  it('clamps to 1 at the late end and 6 at the early end', () => {
+    expect(defaultHours(at(23, 30))).toBe(1);
+    expect(defaultHours(at(2))).toBe(6);
+  });
+  it('rounds down to the nearest half hour', () => {
+    expect(defaultHours(at(19, 10))).toBe(4.5); // 4h50 left
+    expect(defaultHours(at(20, 0))).toBe(4);
   });
 });

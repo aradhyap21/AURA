@@ -14,7 +14,7 @@ export function ConfidenceScale({ value, onChange, disabled }: { value: Confiden
     refs.current[next]?.focus();
   };
   return (
-    <div role="radiogroup" aria-label="How confident are you?" className="flex flex-wrap gap-2">
+    <div data-quiz-keys role="radiogroup" aria-label="How confident are you?" className="flex flex-wrap gap-2">
       {VALUES.map((v, i) => {
         const checked = value === v;
         return (

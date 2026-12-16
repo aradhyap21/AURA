@@ -13,12 +13,14 @@ vi.mock('next/navigation', () => ({
 
 import { setupMockApi } from '../helpers/mockServer';
 import { AuthProvider } from '@/lib/auth/auth';
+import { api, ApiError } from '@/lib/api/client';
 import SettingsPage from '@/app/app/settings/page';
 
 setupMockApi('demo-student');
 
+let client: QueryClient;
 const renderPage = async () => {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => {
     render(
       <ThemeProvider attribute="class" defaultTheme="light">
@@ -45,7 +47,7 @@ describe('Settings page', () => {
     await renderPage();
     await userEvent.click(await screen.findByRole('button', { name: 'Delete Operating Systems' }));
     const dlg = await screen.findByRole('dialog');
-    expect(within(dlg).getByText(/This removes its files, topics and progress/)).toBeInTheDocument();
+    expect(within(dlg).getAllByText("Delete Operating Systems? This removes its files, topics and progress. This can't be undone.").length).toBeGreaterThan(0);
     await userEvent.click(within(dlg).getByRole('button', { name: 'Delete subject' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Delete Operating Systems' })).not.toBeInTheDocument());
   });
@@ -61,5 +63,46 @@ describe('Settings page', () => {
     await userEvent.click(confirm);
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
     expect(window.localStorage.getItem('aura-demo-user')).toBeNull();
+    expect(client.getQueryCache().getAll().every((q) => q.state.data === undefined)).toBe(true); // cleared (a still-mounted observer may recreate an empty entry)
+  });
+
+  it('the DELETE gate trims spaces but stays case-sensitive', async () => {
+    await renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Delete account' }));
+    const dlg = await screen.findByRole('dialog');
+    const confirm = within(dlg).getByRole('button', { name: 'Delete my account' });
+    const input = within(dlg).getByLabelText(/Type DELETE/);
+    await userEvent.type(input, 'delete');
+    expect(confirm).toBeDisabled();
+    await userEvent.clear(input);
+    await userEvent.type(input, 'DELETE ');
+    expect(confirm).toBeEnabled();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('still goes home when sign-out fails after a successful deletion', async () => {
+    await renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Delete account' }));
+    const dlg = await screen.findByRole('dialog');
+    await userEvent.type(within(dlg).getByLabelText(/Type DELETE/), 'DELETE');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Delete my account' }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
+    vi.restoreAllMocks();
+  });
+
+  it('keeps the subject dialog open and shows the error when deletion fails', async () => {
+    await renderPage();
+    vi.spyOn(api, 'deleteSubject').mockRejectedValueOnce(new ApiError(500, 'server', 'Could not delete. Try again.'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Operating Systems' }));
+    const dlg = await screen.findByRole('dialog');
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Delete subject' }));
+    expect(await within(dlg).findByRole('alert')).toHaveTextContent('Could not delete. Try again.');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    vi.restoreAllMocks();
   });
 });

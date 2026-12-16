@@ -19,7 +19,16 @@ export function ReviseStep({ subjectId, topic }: { subjectId: string; topic: Top
   const rem = useRemediation(topic.id);
   const start = useStartQuiz();
   const router = useRouter();
-  const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const key = `aura-revise-${topic.id}`;
+  const [checked, setChecked] = useState<Record<string, boolean>>(() => {
+    try { return typeof window === "undefined" ? {} : JSON.parse(window.sessionStorage.getItem(key) ?? "{}"); } catch { return {}; }
+  });
+  const [requizError, setRequizError] = useState<unknown>(null);
+  const tick = (id: string, v: boolean) => setChecked((c) => {
+    const n = { ...c, [id]: v };
+    try { window.sessionStorage.setItem(key, JSON.stringify(n)); } catch { /* ignore */ }
+    return n;
+  });
   const base = `/app/subjects/${subjectId}/topics/${topic.id}`;
 
   if (rem.error) return <ErrorState error={rem.error} onRetry={() => void rem.refetch()} />;
@@ -28,8 +37,11 @@ export function ReviseStep({ subjectId, topic }: { subjectId: string; topic: Top
   const sev = SEVERITY[r.severity];
   const requiz = async () => {
     if (start.isPending) return;
-    const s = await start.mutateAsync({ topicId: topic.id, mode: "quiz" });
-    router.push(`${base}/quiz/${s.id}`);
+    setRequizError(null);
+    try {
+      const s = await start.mutateAsync({ topicId: topic.id, mode: "quiz" });
+      router.push(`${base}/quiz/${s.id}`);
+    } catch (e) { setRequizError(e); }
   };
 
   return (
@@ -53,7 +65,7 @@ export function ReviseStep({ subjectId, topic }: { subjectId: string; topic: Top
               <label className="flex cursor-pointer items-start gap-3 text-ink">
                 <input
                   type="checkbox" className="mt-1 size-4 accent-accent" checked={!!checked[s.id]}
-                  onChange={(e) => setChecked((c) => ({ ...c, [s.id]: e.target.checked }))}
+                  onChange={(e) => tick(s.id, e.target.checked)}
                 />
                 <span><span className="font-semibold">{s.title}</span> · {s.description}</span>
               </label>
@@ -61,6 +73,7 @@ export function ReviseStep({ subjectId, topic }: { subjectId: string; topic: Top
           ))}
         </ul>
       </section>
+      {requizError != null && <ErrorState error={requizError} onRetry={() => void requiz()} />}
       <div className="flex flex-wrap items-center gap-4">
         <Button className="bg-accent text-on-accent hover:bg-accent/90" disabled={start.isPending} onClick={() => void requiz()}>
           Re-quiz at {BLOOM_NAMES[r.requizLevel]}

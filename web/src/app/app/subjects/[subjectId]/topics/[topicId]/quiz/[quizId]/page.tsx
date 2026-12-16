@@ -65,10 +65,12 @@ export default function QuizPage({ params }: { params: Promise<{ subjectId: stri
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       if (dialogOpen.current) return;
       const t = e.target as HTMLElement | null;
-      if (t?.closest?.('a, button, [role="dialog"], input, textarea, select, [contenteditable]')) return;
+      const inQuizKeys = !!t?.closest?.("[data-quiz-keys]") && e.key !== "Enter";
+      if (!inQuizKeys && t?.closest?.('a, button, [role="dialog"], input, textarea, select, [contenteditable]')) return;
+      if (inQuizKeys && t?.closest?.('[role="dialog"], input, textarea, select, [contenteditable]')) return;
       if (e.key === "Enter") {
         if (reviewed) {
           e.preventDefault();

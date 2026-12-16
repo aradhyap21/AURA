@@ -3,13 +3,13 @@ import { cn } from "@/lib/utils";
 
 export type OptionState = "idle" | "selected" | "correct" | "wrong" | "dim";
 
-export function OptionButton({ letter, text, state, tag, disabled, onClick }: {
-  letter: string; text: string; state: OptionState; tag?: string; disabled?: boolean; onClick?: () => void;
+export function OptionButton({ letter, text, state, tag, disabled, checked, onClick }: {
+  letter: string; text: string; state: OptionState; tag?: string; disabled?: boolean; checked?: boolean; onClick?: () => void;
 }) {
   const selected = state === "selected";
   return (
     <button
-      type="button" role="radio" aria-checked={selected || state === "correct" || state === "wrong"}
+      type="button" role="radio" aria-checked={checked ?? selected}
       disabled={disabled} onClick={onClick}
       className={cn(
         "flex w-full items-start gap-3 rounded-xl border-2 p-3 text-left text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
@@ -32,6 +32,7 @@ export function OptionButton({ letter, text, state, tag, disabled, onClick }: {
       <span className="flex-1">
         <span className="sr-only">{letter}. </span>{text}
         {selected && <span className="sr-only"> (Selected)</span>}
+        {state === "correct" && <span className="sr-only"> (Correct answer)</span>}
         {tag && <span className="mt-1 block text-xs font-semibold text-ink">{tag}</span>}
       </span>
       {selected && <CircleDot aria-hidden className="mt-1 size-4 shrink-0 text-ink" />}

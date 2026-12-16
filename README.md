@@ -63,8 +63,7 @@ student's actual performance.
 
 ```
 aura/
-  app.py                  Main Streamlit application (all UI pages)
-  main.py                 Entry point
+  main.py                 FastAPI entry point (new frontend in progress)
   requirements.txt        Python dependencies
 
   -- Document Processing --
@@ -165,13 +164,14 @@ _CLIENT = OpenAI(
 )
 ```
 
-**5. Run the application**
+**5. Run the API**
 
 ```
-streamlit run app.py
+uvicorn main:app --reload --port 8000
 ```
 
-The application opens at `http://localhost:8501` by default.
+API docs open at `http://localhost:8000/docs`. The previous Streamlit UI has
+been removed; a new frontend is being designed.
 
 ---
 

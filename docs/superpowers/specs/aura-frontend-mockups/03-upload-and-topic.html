@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AURA — Mockup 3: Upload & topic page</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Inter, system-ui, sans-serif; background: #e9e7e2; color: #222; padding: 40px 24px 80px; }
+  .intro, .label { max-width: 1180px; margin: 0 auto; }
+  .intro h1 { font-size: 28px; letter-spacing: -0.02em; }
+  .intro p { color: #555; margin-top: 8px; line-height: 1.55; max-width: 780px; }
+  .label { margin-top: 44px; margin-bottom: 14px; display: flex; gap: 12px; align-items: baseline; }
+  .label .n { font-weight: 700; background: #222; color: #fff; border-radius: 8px; padding: 4px 10px; font-size: 14px; }
+  .label h2 { font-size: 19px; } .label span { color: #666; font-size: 14px; }
+
+  .app { --bg:#FAF7F0; --card:#FFFDF8; --ink:#1B1A17; --muted:#6E6A60; --line:#E7E1D3; --chip:#EFE9DB;
+         --accent:#0E7C66; --accent-soft:#DDF0EA; --hot:#B4530A; --hot-bg:#FBEBD3; --bad:#C2412D; --bad-bg:#FBE4DE;
+         max-width: 1180px; margin: 0 auto; background: var(--bg); color: var(--ink); border-radius: 18px; overflow: hidden;
+         box-shadow: 0 30px 60px -20px rgba(0,0,0,.25); }
+  .top { display: flex; align-items: center; gap: 20px; padding: 18px 28px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .logo { font: 700 22px Fraunces, serif; letter-spacing: -0.02em; } .logo b { color: var(--accent); }
+  .crumb { color: var(--muted); } .crumb strong { color: var(--ink); font-weight: 600; }
+  .spacer { flex: 1; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--chip); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .btn { font: 600 14px Inter; border: 0; border-radius: 999px; padding: 11px 20px; background: var(--accent); color: #fff; }
+  .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .serif { font-family: Fraunces, Georgia, serif; letter-spacing: -0.02em; }
+
+  /* upload */
+  .up { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding: 32px 28px 36px; }
+  .up h1 { font: 700 34px/1.1 Fraunces, serif; letter-spacing: -0.03em; margin-bottom: 8px; }
+  .up .lead { color: var(--muted); margin-bottom: 22px; }
+  .field { margin-bottom: 16px; } .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .input { border: 1.5px solid var(--line); background: var(--card); border-radius: 12px; padding: 12px 14px; font-size: 15px; }
+  .input.muted { color: var(--muted); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .drop { border: 2px dashed #CFC6B2; border-radius: 16px; padding: 26px; text-align: center; background: var(--card); margin-bottom: 14px; }
+  .drop b { display: block; font-size: 16px; margin-bottom: 4px; } .drop small { color: var(--muted); }
+  .kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .kind { border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 12px; font-size: 13px; }
+  .kind b { display: block; font-size: 13.5px; margin-bottom: 3px; } .kind span { color: var(--muted); font-size: 12px; }
+  .kind.opt b::after { content: " · optional"; color: var(--hot); font-weight: 600; font-size: 11px; }
+
+  .proc { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .proc h3 { font-size: 17px; margin-bottom: 4px; } .proc .sub { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+  .file { display: grid; grid-template-columns: 30px 1fr auto; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+  .file:first-of-type { border-top: 0; }
+  .ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff; }
+  .file small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .bar { height: 5px; border-radius: 3px; background: var(--chip); margin-top: 6px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--accent); }
+  .st { font-size: 12px; font-weight: 600; } .ok { color: var(--accent); } .run { color: var(--hot); } .wait { color: var(--muted); }
+  .note { margin-top: 14px; font-size: 12.5px; color: var(--muted); background: var(--chip); border-radius: 10px; padding: 10px 12px; }
+
+  /* topic page */
+  .tp { display: grid; grid-template-columns: 1fr 380px; gap: 28px; padding: 30px 28px 36px; }
+  .tags { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tag { font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: var(--chip); color: var(--muted); }
+  .tag.hot { background: var(--bad-bg); color: var(--bad); } .tag.pyq { background: var(--hot-bg); color: var(--hot); }
+  .tp h1 { font: 700 36px/1.08 Fraunces, serif; letter-spacing: -0.03em; margin-bottom: 18px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+  .tabs span { padding: 10px 14px; font-size: 14px; font-weight: 500; color: var(--muted); }
+  .tabs span.on { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+  .notes h4 { font: 700 18px Fraunces, serif; margin: 18px 0 8px; } .notes h4:first-child { margin-top: 0; }
+  .notes li { margin: 0 0 8px 18px; line-height: 1.55; font-size: 15px; }
+  .notes li b { font-weight: 600; }
+  .def { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; font-size: 14.5px; line-height: 1.5; }
+  .def b { color: var(--accent); }
+  .ref { font-size: 11.5px; color: var(--muted); background: var(--chip); border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
+  .exam { border-left: 4px solid var(--hot); background: var(--hot-bg); border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.5; margin-top: 14px; }
+
+  .side { display: flex; flex-direction: column; gap: 16px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  .panel h5 { font-size: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; } .panel h5 span { color: var(--muted); font-weight: 400; }
+  .slide { aspect-ratio: 16/9; border-radius: 10px; border: 1px solid var(--line); background: #fff; padding: 14px; position: relative; overflow: hidden; }
+  .slide .t { font: 700 13px Inter; color: #233; margin-bottom: 8px; }
+  .gantt { display: flex; height: 26px; border-radius: 4px; overflow: hidden; font-size: 10px; color: #fff; font-weight: 700; margin-top: 6px; }
+  .gantt div { display: grid; place-items: center; }
+  .slide .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 12px; background: rgba(27,26,23,.82); color: #fff; font-size: 11.5px; line-height: 1.4; }
+  .strip { display: flex; gap: 6px; margin-top: 10px; } .strip div { flex: 1; aspect-ratio: 16/9; border-radius: 6px; background: var(--chip); border: 1px solid var(--line); }
+  .strip div.on { outline: 2px solid var(--accent); }
+  .ladder { display: flex; gap: 3px; margin: 6px 0 8px; } .ladder i { flex: 1; height: 8px; border-radius: 3px; background: var(--chip); } .ladder i.on { background: var(--bad); }
+  .panel p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .panel .btn { width: 100%; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Mockup 3: Adding a subject and studying a topic</h1>
+  <p>Screen 1 is what a student sees when they create a subject: drop in files, add past papers or a syllabus if they have them, and watch each file being processed.
+     Screen 2 is a single topic: short exam notes on the left, the <b>student's own slides and diagrams</b> on the right, and the quiz one click away.</p>
+</div>
+
+<div class="label"><div class="n">1</div><h2>New subject and processing</h2><span>Works for any college and course. Nothing here depends on a university or syllabus list.</span></div>
+<div class="app">
+  <div class="top"><div class="logo">aura<b>.</b></div><div class="crumb">My subjects / <strong>New subject</strong></div><div class="spacer"></div><div class="avatar">RS</div></div>
+  <div class="up">
+    <div>
+      <h1>What are you preparing for?</h1>
+      <p class="lead">Add everything you have for one subject. AURA reads it all, including the text inside images and diagrams.</p>
+      <div class="field"><label>Subject name</label><div class="input">Operating Systems</div></div>
+      <div class="two">
+        <div class="field"><label>Exam date</label><div class="input">18 Dec 2026</div></div>
+        <div class="field"><label>Exam type <span style="color:var(--muted);font-weight:400">(optional)</span></label><div class="input muted">End-semester</div></div>
+      </div>
+      <div class="drop"><b>Drop files here or browse</b><small>PDF · PPT/PPTX · DOC/DOCX · TXT · Images (JPG, PNG) · up to 50 MB each</small></div>
+      <div class="kinds">
+        <div class="kind"><b>Study material</b><span>Lecture slides, notes, textbook chapters</span></div>
+        <div class="kind opt"><b>Past papers</b><span>Topics that keep coming up get ranked higher</span></div>
+        <div class="kind opt"><b>Syllabus</b><span>Groups topics into your units and flags gaps</span></div>
+      </div>
+    </div>
+    <div class="proc">
+      <h3>Reading your files…</h3>
+      <div class="sub">About 3 minutes left. You can close this tab; we'll keep going and email you when it's ready.</div>
+      <div class="file"><div class="ic" style="background:#C2412D">PPT</div><div>Lecture 1 — Intro & Processes.pptx<small>34 slides · 12 diagrams described</small></div><span class="st ok">✓ Done</span></div>
+      <div class="file"><div class="ic" style="background:#C2412D">PPT</div><div>Lecture 3 — Scheduling.pptx<small>Reading diagrams · 18 of 26</small><div class="bar"><i style="width:69%"></i></div></div><span class="st run">Diagrams</span></div>
+      <div class="file"><div class="ic" style="background:#3157D5">PDF</div><div>Galvin Ch 5–7 (scanned).pdf<small>Scanned pages · reading text from images (OCR) · 41 of 96</small><div class="bar"><i style="width:43%"></i></div></div><span class="st run">OCR</span></div>
+      <div class="file"><div class="ic" style="background:#3157D5">PDF</div><div>OS End-sem 2024.pdf <small>Past paper · waiting</small></div><span class="st wait">Queued</span></div>
+      <div class="file"><div class="ic" style="background:#0E7C66">DOC</div><div>Syllabus — CS301.docx<small>Syllabus · 5 units found</small></div><span class="st ok">✓ Done</span></div>
+      <div class="file"><div class="ic" style="background:#6E6A60">IMG</div><div>whiteboard-deadlock.jpg<small>Photo · handwriting read with OCR</small></div><span class="st ok">✓ Done</span></div>
+      <div class="note">💡 Topics appear as soon as the first files finish, so you can start studying before everything is done.</div>
+    </div>
+  </div>
+</div>
+
+<div class="label"><div class="n">2</div><h2>Topic page</h2><span>Notes on the left; your own slides and diagrams on the right, each note linked to where it came from.</span></div>
+<div class="app">
+  <div class="top"><div class="logo">aura<b>.</b></div><div class="crumb">My subjects / Operating Systems / <strong>CPU Scheduling Algorithms</strong></div><div class="spacer"></div><div class="avatar">RS</div></div>
+  <div class="tp">
+    <div>
+      <div class="tags"><span class="tag hot">High priority</span><span class="tag pyq">7 questions across your 4 past papers</span><span class="tag">Unit 2</span><span class="tag">In 5 of your files</span></div>
+      <h1>CPU Scheduling Algorithms</h1>
+      <div class="tabs"><span class="on">Exam notes</span><span>Key definitions</span><span>Past-paper questions</span><span>Ask AURA</span></div>
+      <div class="notes">
+        <h4>The 30-second version</h4>
+        <ul>
+          <li>The scheduler picks <b>which ready process gets the CPU next</b>. Algorithms trade off waiting time, response time and fairness. <span class="ref">L3 · s4</span></li>
+          <li><b>FCFS</b> is simple but suffers the convoy effect: short jobs get stuck behind a long one. <span class="ref">L3 · s9</span></li>
+          <li><b>SJF</b> gives the lowest average waiting time, but long jobs can <b>starve</b>. <span class="ref">L3 · s11</span></li>
+          <li><b>Round Robin</b> uses a fixed time quantum. Too large and it acts like FCFS; too small and it wastes time on context switches. <span class="ref">L3 · s14</span></li>
+          <li><b>Priority</b> scheduling starves low-priority processes. The fix is <b>aging</b>. <span class="ref">Galvin p. 212</span></li>
+        </ul>
+        <h4>Must-know definitions</h4>
+        <div class="def"><b>Turnaround time</b> = completion time − arrival time</div>
+        <div class="def"><b>Waiting time</b> = turnaround time − burst time</div>
+        <div class="exam"><b>How it's usually asked:</b> "Draw the Gantt chart for FCFS, SJF and RR (q = 2) and compare average waiting time." It's a 10–15-mark numerical, asked in 3 of your 4 past papers.</div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="panel">
+        <h5>From your slides <span>Lecture 3 · slide 14</span></h5>
+        <div class="slide">
+          <div class="t">Round Robin (q = 4)</div>
+          <div class="gantt"><div style="flex:4;background:#3157D5">P1</div><div style="flex:3;background:#0E7C66">P2</div><div style="flex:3;background:#B4530A">P3</div><div style="flex:4;background:#3157D5">P1</div><div style="flex:2;background:#3157D5">P1</div></div>
+          <div class="cap">AURA read this diagram: a Gantt chart showing RR with quantum 4. P1 is preempted twice; average waiting time is 5.66 ms.</div>
+        </div>
+        <div class="strip"><div></div><div></div><div class="on"></div><div></div><div></div></div>
+      </div>
+      <div class="panel">
+        <h5>Your level <span>Bloom's taxonomy</span></h5>
+        <div class="ladder"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+        <p>At <b style="color:var(--ink)">Understand</b> · one misconception: you confused large-quantum RR with SJF.</p>
+        <button class="btn">Quiz me: continue at Understand →</button>
+        <button class="btn ghost" style="margin-top:8px">Placement test</button>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

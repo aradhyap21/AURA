@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AURA — Mockup 2: Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Inter, system-ui, sans-serif; background: #e9e7e2; color: #222; padding: 40px 24px 80px; }
+  .intro, .label { max-width: 1180px; margin: 0 auto; }
+  .intro h1 { font-size: 28px; letter-spacing: -0.02em; }
+  .intro p { color: #555; margin-top: 8px; line-height: 1.55; max-width: 780px; }
+  .label { margin-top: 44px; margin-bottom: 14px; display: flex; gap: 12px; align-items: baseline; }
+  .label .n { font-weight: 700; background: #222; color: #fff; border-radius: 8px; padding: 4px 10px; font-size: 14px; }
+  .label h2 { font-size: 19px; }
+  .label span { color: #666; font-size: 14px; }
+
+  .light { --bg:#FAF7F0; --card:#FFFDF8; --ink:#1B1A17; --muted:#6E6A60; --line:#E7E1D3; --chip:#EFE9DB;
+           --accent:#0E7C66; --accent-soft:#DDF0EA; --on-accent:#fff; --hot:#B4530A; --bad:#C2412D; --bad-bg:#FBE4DE; --good:#0E7C66; --good-bg:#DDF0EA; }
+  .dark  { --bg:#0D1015; --card:#151A22; --ink:#ECEFF4; --muted:#8B94A5; --line:#232A36; --chip:#1E2530;
+           --accent:#C8F45A; --accent-soft:#26301A; --on-accent:#10140A; --hot:#FFB86B; --bad:#FF7A6B; --bad-bg:#2D1A19; --good:#C8F45A; --good-bg:#232B17; }
+
+  .app { max-width: 1180px; margin: 0 auto; background: var(--bg); color: var(--ink); border-radius: 18px; overflow: hidden;
+         box-shadow: 0 30px 60px -20px rgba(0,0,0,.25); }
+  .bar { display: flex; align-items: center; gap: 18px; padding: 16px 28px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .bar .x { color: var(--muted); font-size: 20px; }
+  .bar .title { font-weight: 600; }
+  .bar .title small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .progress { flex: 1; height: 6px; background: var(--chip); border-radius: 3px; overflow: hidden; }
+  .progress i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .bar .q { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .stage { max-width: 760px; margin: 0 auto; padding: 40px 28px 44px; }
+  .ladder { display: flex; gap: 6px; margin-bottom: 22px; }
+  .ladder span { font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: var(--chip); color: var(--muted); }
+  .ladder span.done { background: var(--accent-soft); color: var(--accent); }
+  .ladder span.now { background: var(--accent); color: var(--on-accent); }
+  h3.qtext { font: 600 26px/1.3 Fraunces, Georgia, serif; letter-spacing: -0.015em; margin-bottom: 24px; }
+  .dark h3.qtext { font-family: Inter, sans-serif; font-weight: 600; font-size: 24px; }
+
+  .opt { display: flex; gap: 14px; align-items: center; padding: 15px 18px; background: var(--card); border: 1.5px solid var(--line);
+         border-radius: 14px; margin-bottom: 10px; font-size: 15.5px; }
+  .opt kbd { font: 600 12px Inter; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--chip); color: var(--muted); flex-shrink: 0; }
+  .opt.sel { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .opt.sel kbd { background: var(--accent); color: var(--on-accent); }
+  .opt.right { border-color: var(--good); background: var(--good-bg); }
+  .opt.right kbd { background: var(--good); color: var(--on-accent); }
+  .opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+  .opt.wrong kbd { background: var(--bad); color: #fff; }
+  .opt .tag { margin-left: auto; font-size: 12px; font-weight: 700; }
+
+  .conf { margin-top: 26px; padding: 18px 20px; border-radius: 14px; background: var(--card); border: 1px dashed var(--line); }
+  .conf p { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+  .conf p small { font-weight: 400; color: var(--muted); }
+  .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .scale div { text-align: center; padding: 10px 4px; border-radius: 10px; background: var(--chip); font-size: 12.5px; color: var(--muted); }
+  .scale div b { display: block; font-size: 17px; color: var(--ink); margin-bottom: 2px; }
+  .scale div.sel { background: var(--accent); color: var(--on-accent); }
+  .scale div.sel b { color: var(--on-accent); }
+  .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; }
+  .actions small { color: var(--muted); font-size: 13px; }
+  .btn { font: 600 14px Inter; border: 0; border-radius: 999px; padding: 12px 22px; background: var(--accent); color: var(--on-accent); }
+  .btn.dim { opacity: .35; }
+  .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+
+  .feedback { margin-top: 22px; border-radius: 14px; padding: 18px 20px; background: var(--bad-bg); border-left: 4px solid var(--bad); }
+  .feedback h4 { font-size: 15px; color: var(--bad); margin-bottom: 6px; }
+  .feedback p { font-size: 14.5px; line-height: 1.55; }
+  .feedback .src { margin-top: 12px; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+  .thumb { width: 92px; height: 54px; border-radius: 6px; background: linear-gradient(135deg, var(--chip), var(--card)); border: 1px solid var(--line);
+           display: grid; place-items: center; font-size: 10px; color: var(--muted); }
+
+  textarea { width: 100%; min-height: 150px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+             padding: 16px; font: 15px/1.55 Inter; resize: none; }
+  .hint { font-size: 13px; color: var(--muted); margin: -12px 0 18px; }
+  .optional { display: inline-block; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--hot); margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Mockup 2: The quiz</h1>
+  <p>This is one topic's quiz, shown at three moments of a single question plus the optional written question at the end.
+     The ladder of Bloom levels at the top shows where the student is: questions start at <b>Remember</b> and move up one level only
+     after a <b>correct and confident</b> answer.</p>
+</div>
+
+<!-- 1. Answering -->
+<div class="label"><div class="n">1</div><h2>Answering</h2><span>Pick an answer, then say how sure you are. Both are needed before you can submit.</span></div>
+<div class="app light">
+  <div class="bar"><span class="x">×</span><span class="title">CPU Scheduling Algorithms<small>Operating Systems</small></span>
+    <div class="progress"><i style="width:40%"></i></div><span class="q">4 / 10</span></div>
+  <div class="stage">
+    <div class="ladder"><span class="done">✓ Remember</span><span class="now">Understand</span><span>Apply</span><span>Analyze</span><span>Evaluate</span><span>Create</span></div>
+    <h3 class="qtext">Why can Shortest Job First (SJF) cause starvation, while Round Robin cannot?</h3>
+    <div class="opt"><kbd>A</kbd>SJF uses a fixed time quantum that long jobs can never fit into</div>
+    <div class="opt sel"><kbd>B</kbd>Short jobs keep arriving and are always chosen first, so a long job may wait forever</div>
+    <div class="opt"><kbd>C</kbd>Round Robin gives the highest priority to the longest job</div>
+    <div class="opt"><kbd>D</kbd>SJF is preemptive, so it interrupts long jobs every time slice</div>
+    <div class="conf">
+      <p>How sure are you? <small>· Be honest. A confident wrong answer tells us the most.</small></p>
+      <div class="scale"><div><b>1</b>Guessing</div><div><b>2</b>Unsure</div><div><b>3</b>Fairly</div><div class="sel"><b>4</b>Sure</div><div><b>5</b>Certain</div></div>
+    </div>
+    <div class="actions"><small>Keys: A–D to answer · 1–5 for confidence · Enter to submit</small><button class="btn">Check answer</button></div>
+  </div>
+</div>
+
+<!-- 2. Misconception -->
+<div class="label"><div class="n">2</div><h2>Confident and wrong: misconception</h2><span>Explained right away, linked to the slide it came from, and added to "Needs work".</span></div>
+<div class="app light">
+  <div class="bar"><span class="x">×</span><span class="title">CPU Scheduling Algorithms<small>Operating Systems</small></span>
+    <div class="progress"><i style="width:50%"></i></div><span class="q">5 / 10</span></div>
+  <div class="stage">
+    <div class="ladder"><span class="done">✓ Remember</span><span class="now">Understand</span><span>Apply</span><span>Analyze</span><span>Evaluate</span><span>Create</span></div>
+    <h3 class="qtext">In Round Robin, what happens when the time quantum is made very large?</h3>
+    <div class="opt wrong"><kbd>A</kbd>It behaves like Shortest Job First<span class="tag" style="color:var(--bad)">Your answer · Certain</span></div>
+    <div class="opt right"><kbd>B</kbd>It behaves like First-Come, First-Served (FCFS)<span class="tag" style="color:var(--good)">Correct</span></div>
+    <div class="opt"><kbd>C</kbd>Context switches increase sharply</div>
+    <div class="opt"><kbd>D</kbd>Starvation becomes possible</div>
+    <div class="feedback">
+      <h4>⚠ Misconception flagged: you were certain, but this is a common mix-up</h4>
+      <p>With a huge quantum, every process finishes before its slice ends, so processes simply run in arrival order. That's FCFS.
+         SJF picks by <i>burst length</i>, which Round Robin never looks at.</p>
+      <div class="src"><div class="thumb">Slide 14</div>From <b>&nbsp;Lecture 3 — Scheduling.pptx</b>, slide 14 · <a style="color:var(--accent)">Open slide</a></div>
+    </div>
+    <div class="actions"><small>You'll get another Understand question on this before moving up.</small><button class="btn">Next question →</button></div>
+  </div>
+</div>
+
+<!-- 3. Written question -->
+<div class="label"><div class="n">3</div><h2>Optional written question (Evaluate / Create)</h2><span>Offered at the end of a topic. AI marks it against your notes.</span></div>
+<div class="app light">
+  <div class="bar"><span class="x">×</span><span class="title">CPU Scheduling Algorithms<small>Operating Systems</small></span>
+    <div class="progress"><i style="width:100%"></i></div><span class="q">Bonus</span></div>
+  <div class="stage">
+    <span class="optional">Optional · about 5 min</span>
+    <div class="ladder"><span class="done">✓ Remember</span><span class="done">✓ Understand</span><span class="done">✓ Apply</span><span class="done">✓ Analyze</span><span class="now">Evaluate</span><span>Create</span></div>
+    <h3 class="qtext">A hospital's triage system must never leave a critical patient waiting. Would you choose Priority scheduling or Round Robin? Justify it, including one risk of your choice.</h3>
+    <p class="hint">Write it the way you would in the exam. 4–6 lines is enough.</p>
+    <textarea placeholder="Start typing your answer…"></textarea>
+    <div class="actions"><button class="btn ghost">Skip for now</button><button class="btn">Submit for marking</button></div>
+  </div>
+</div>
+
+<!-- 4. Dark -->
+<div class="label"><div class="n">4</div><h2>Same screen in Night Desk (dark mode)</h2><span>To check the dark theme holds up.</span></div>
+<div class="app dark">
+  <div class="bar"><span class="x">×</span><span class="title">CPU Scheduling Algorithms<small>Operating Systems</small></span>
+    <div class="progress"><i style="width:40%"></i></div><span class="q">4 / 10</span></div>
+  <div class="stage">
+    <div class="ladder"><span class="done">✓ Remember</span><span class="now">Understand</span><span>Apply</span><span>Analyze</span><span>Evaluate</span><span>Create</span></div>
+    <h3 class="qtext">Why can Shortest Job First (SJF) cause starvation, while Round Robin cannot?</h3>
+    <div class="opt"><kbd>A</kbd>SJF uses a fixed time quantum that long jobs can never fit into</div>
+    <div class="opt sel"><kbd>B</kbd>Short jobs keep arriving and are always chosen first, so a long job may wait forever</div>
+    <div class="opt"><kbd>C</kbd>Round Robin gives the highest priority to the longest job</div>
+    <div class="opt"><kbd>D</kbd>SJF is preemptive, so it interrupts long jobs every time slice</div>
+    <div class="conf">
+      <p>How sure are you? <small>· Be honest. A confident wrong answer tells us the most.</small></p>
+      <div class="scale"><div><b>1</b>Guessing</div><div><b>2</b>Unsure</div><div><b>3</b>Fairly</div><div class="sel"><b>4</b>Sure</div><div><b>5</b>Certain</div></div>
+    </div>
+    <div class="actions"><small>Keys: A–D to answer · 1–5 for confidence · Enter to submit</small><button class="btn">Check answer</button></div>
+  </div>
+</div>
+</body>
+</html>

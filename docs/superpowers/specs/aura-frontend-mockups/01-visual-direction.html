@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AURA — Mockup 1: Visual direction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Inter, system-ui, sans-serif; background: #e9e7e2; color: #222; padding: 40px 24px 80px; }
+  .intro { max-width: 1180px; margin: 0 auto 32px; }
+  .intro h1 { font-size: 28px; letter-spacing: -0.02em; }
+  .intro p { color: #555; margin-top: 8px; line-height: 1.55; max-width: 760px; }
+  .option-label { max-width: 1180px; margin: 48px auto 14px; display: flex; align-items: baseline; gap: 14px; }
+  .option-label .letter { font: 700 15px Inter; background: #222; color: #fff; border-radius: 8px; padding: 4px 10px; }
+  .option-label h2 { font-size: 20px; letter-spacing: -0.01em; }
+  .option-label span { color: #666; font-size: 14px; }
+
+  /* ---------- shared app frame ---------- */
+  .app { max-width: 1180px; margin: 0 auto; border-radius: 18px; overflow: hidden; background: var(--bg); color: var(--ink);
+         box-shadow: 0 30px 60px -20px rgba(0,0,0,.25); font-family: var(--body); }
+  .top { display: flex; align-items: center; gap: 20px; padding: 18px 28px; border-bottom: 1px solid var(--line); }
+  .logo { font: 700 22px var(--display); letter-spacing: -0.02em; }
+  .logo b { color: var(--accent); }
+  .crumb { color: var(--muted); font-size: 14px; }
+  .crumb strong { color: var(--ink); font-weight: 600; }
+  .spacer { flex: 1; }
+  .count { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 999px;
+           background: var(--warn-bg); color: var(--warn); }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--chip); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--muted); }
+
+  .body { display: grid; grid-template-columns: 1fr 330px; gap: 28px; padding: 28px; }
+  .head h1 { font: 700 40px/1.05 var(--display); letter-spacing: -0.03em; }
+  .head h1 em { font-style: normal; color: var(--accent); }
+  .head p { color: var(--muted); margin: 10px 0 22px; font-size: 15px; }
+  .meta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 26px; }
+  .pill { font-size: 12.5px; padding: 6px 11px; border-radius: 999px; background: var(--chip); color: var(--muted); font-weight: 500; }
+
+  .group { font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 22px 0 10px; display: flex; align-items: center; gap: 8px; }
+  .group i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .topic { display: grid; grid-template-columns: 1fr 190px 112px; align-items: center; gap: 18px; padding: 15px 18px;
+           background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 8px; }
+  .topic h3 { font-size: 15.5px; font-weight: 600; }
+  .topic .src { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .topic .src b { color: var(--hot); font-weight: 600; }
+  .flag { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 700; color: var(--bad); background: var(--bad-bg); padding: 2px 7px; border-radius: 6px; vertical-align: 2px; }
+
+  .bloom { display: flex; flex-direction: column; gap: 6px; }
+  .bloom .bars { display: flex; gap: 3px; }
+  .bloom .bars span { flex: 1; height: 7px; border-radius: 3px; background: var(--chip); }
+  .bloom .bars span.on { background: var(--accent); }
+  .bloom.weak .bars span.on { background: var(--bad); }
+  .bloom small { font-size: 12px; color: var(--muted); }
+  .bloom small b { color: var(--ink); font-weight: 600; }
+
+  .btn { font: 600 13px var(--body); border: 0; border-radius: var(--btn-radius); padding: 9px 14px; cursor: pointer; background: var(--accent); color: var(--on-accent); }
+  .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+
+  .side { display: flex; flex-direction: column; gap: 16px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+  .panel h4 { font: 700 17px var(--display); letter-spacing: -0.01em; margin-bottom: 4px; }
+  .panel .sub { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  .step { display: flex; gap: 12px; padding: 10px 0; border-top: 1px dashed var(--line); font-size: 13.5px; }
+  .step:first-of-type { border-top: 0; }
+  .step .t { width: 52px; color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .step.done { color: var(--muted); text-decoration: line-through; }
+  .panel .btn { width: 100%; margin-top: 12px; padding: 11px; }
+  .weakrow { display: flex; justify-content: space-between; font-size: 13.5px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .weakrow:first-of-type { border-top: 0; }
+  .weakrow span { color: var(--bad); font-weight: 600; font-size: 12.5px; }
+
+  /* ---------- A: Paper & Ink ---------- */
+  .a { --bg:#FAF7F0; --card:#FFFDF8; --ink:#1B1A17; --muted:#6E6A60; --line:#E7E1D3; --chip:#EFE9DB;
+       --accent:#0E7C66; --on-accent:#fff; --hot:#B4530A; --warn:#8A4B07; --warn-bg:#FBEBD3; --bad:#C2412D; --bad-bg:#FBE4DE;
+       --display:'Fraunces', Georgia, serif; --body:Inter, system-ui, sans-serif; --radius:14px; --btn-radius:999px; }
+  /* ---------- B: Night Desk ---------- */
+  .b { --bg:#0D1015; --card:#151A22; --ink:#ECEFF4; --muted:#8B94A5; --line:#232A36; --chip:#1E2530;
+       --accent:#C8F45A; --on-accent:#10140A; --hot:#FFB86B; --warn:#FFB86B; --warn-bg:#2B2117; --bad:#FF7A6B; --bad-bg:#2D1A19;
+       --display:'Space Grotesk', Inter, sans-serif; --body:Inter, system-ui, sans-serif; --radius:12px; --btn-radius:10px; }
+  /* ---------- C: Clear Sky ---------- */
+  .c { --bg:#F6F8FB; --card:#FFFFFF; --ink:#0F172A; --muted:#64748B; --line:#E2E8F0; --chip:#EEF2F7;
+       --accent:#2B59FF; --on-accent:#fff; --hot:#D9480F; --warn:#B45309; --warn-bg:#FEF3C7; --bad:#DC2626; --bad-bg:#FEE2E2;
+       --display:Inter, system-ui, sans-serif; --body:Inter, system-ui, sans-serif; --radius:10px; --btn-radius:8px; }
+  .c .head h1 { font-weight: 800; letter-spacing: -0.035em; }
+
+  @media (max-width: 900px) { .body { grid-template-columns: 1fr; } .topic { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>Mockup 1 — Which look feels like AURA?</h1>
+  <p>This is the same screen in three styles: a student's <b>subject page</b>, the first thing they see after uploading their files.
+     The content is identical in all three. Only the look changes. Ignore the exact wording and judge the <b>feel</b>:
+     which one would you trust at 1&nbsp;AM, two days before an exam?</p>
+</div>
+
+<div class="option-label"><div class="letter">A</div><h2>Paper &amp; Ink</h2><span>Warm, calm and bookish. Serif headlines, a deep green accent.</span></div>
+<div class="app a" data-render></div>
+
+<div class="option-label"><div class="letter">B</div><h2>Night Desk</h2><span>Dark mode first, made for late-night revision. Lime accent, techy type.</span></div>
+<div class="app b" data-render></div>
+
+<div class="option-label"><div class="letter">C</div><h2>Clear Sky</h2><span>Crisp and bright, like a modern productivity app. Blue accent.</span></div>
+<div class="app c" data-render></div>
+
+<script>
+const topics = {
+  high: [
+    { n: "CPU Scheduling Algorithms", files: 5, pyq: 7, lvl: 2, name: "Understand", weak: true, flag: true },
+    { n: "Deadlocks — Detection & Avoidance", files: 4, pyq: 6, lvl: 4, name: "Analyze" },
+    { n: "Paging & Virtual Memory", files: 4, pyq: 5, lvl: 0, name: "Not tested" },
+  ],
+  med: [
+    { n: "Process Synchronization & Semaphores", files: 3, pyq: 3, lvl: 1, name: "Remember", weak: true },
+    { n: "File System Implementation", files: 2, pyq: 2, lvl: 3, name: "Apply" },
+  ]
+};
+function bloom(t) {
+  const bars = Array.from({length: 6}, (_, i) => `<span class="${i < t.lvl ? 'on' : ''}"></span>`).join('');
+  const next = ["Remember","Understand","Apply","Analyze","Evaluate","Create"][t.lvl] || "";
+  return `<div class="bloom ${t.weak ? 'weak' : ''}"><div class="bars">${bars}</div>
+          <small>${t.lvl ? `At <b>${t.name}</b> · next ${next}` : `<b>Not tested yet</b>`}</small></div>`;
+}
+function row(t) {
+  return `<div class="topic"><div><h3>${t.n}${t.flag ? '<span class="flag">Misconception</span>' : ''}</h3>
+          <div class="src">In ${t.files} of your files · <b>asked in ${t.pyq} past papers</b></div></div>
+          ${bloom(t)}
+          <button class="btn ${t.lvl >= 4 ? 'ghost' : ''}">${t.lvl === 0 ? 'Start' : t.lvl >= 4 ? 'Review' : 'Quiz me'}</button></div>`;
+}
+const html = `
+  <div class="top">
+    <div class="logo">aura<b>.</b></div>
+    <div class="crumb">My subjects / <strong>Operating Systems</strong></div>
+    <div class="spacer"></div>
+    <div class="count">⏳ Exam in 2 days</div>
+    <div class="avatar">RS</div>
+  </div>
+  <div class="body">
+    <div>
+      <div class="head">
+        <h1>Start with what's <em>most likely</em> to come.</h1>
+        <p>18 topics found across your files, ranked by exam priority.</p>
+      </div>
+      <div class="meta">
+        <span class="pill">📄 9 lecture decks</span><span class="pill">📝 3 PDFs of notes</span>
+        <span class="pill">🗂 4 past papers</span><span class="pill">📋 Syllabus added</span>
+      </div>
+      <div class="group"><i style="background:var(--bad)"></i>High priority · 6</div>
+      ${topics.high.map(row).join('')}
+      <div class="group"><i style="background:var(--hot)"></i>Medium priority · 7</div>
+      ${topics.med.map(row).join('')}
+    </div>
+    <div class="side">
+      <div class="panel">
+        <h4>Tonight's plan</h4>
+        <div class="sub">You have 3 hours · built from your weak spots</div>
+        <div class="step done"><div class="t">20 min</div>Deadlocks: quiz to Analyze</div>
+        <div class="step"><div class="t">35 min</div>CPU Scheduling: fix misconception</div>
+        <div class="step"><div class="t">40 min</div>Paging: read notes, then quiz</div>
+        <div class="step"><div class="t">25 min</div>Semaphores: revise + re-quiz</div>
+        <button class="btn">Continue plan →</button>
+      </div>
+      <div class="panel">
+        <h4>Needs work</h4>
+        <div class="sub">Below Apply, or a confident wrong answer</div>
+        <div class="weakrow">CPU Scheduling <span>Misconception</span></div>
+        <div class="weakrow">Semaphores <span>Stuck at Remember</span></div>
+        <button class="btn ghost">Revise weak topics (2)</button>
+      </div>
+    </div>
+  </div>`;
+document.querySelectorAll('[data-render]').forEach(el => el.innerHTML = html);
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" font-family="Helvetica, Arial, sans-serif">
+<title>Paging: address translation</title>
+<rect width="640" height="360" fill="#ffffff"/><rect x="0" y="0" width="640" height="8" fill="#0E7C66"/><text x="32" y="54" font-size="26" font-weight="700" fill="#223333">Paging: address translation</text>
+<g font-size="14" text-anchor="middle" fill="#223333"><rect x="40" y="100" width="150" height="40" fill="#E3E8FA" stroke="#3157D5"/><text x="115" y="125">CPU: logical address</text><rect x="40" y="150" width="70" height="34" fill="#DDF0EA" stroke="#0E7C66"/><text x="75" y="172">p</text><rect x="110" y="150" width="80" height="34" fill="#FBEBD3" stroke="#B4530A"/><text x="150" y="172">d</text>
+<rect x="250" y="100" width="150" height="150" fill="#fff" stroke="#6E6A60"/><text x="325" y="120" font-weight="700">Page table</text><text x="325" y="150">0 → frame 5</text><text x="325" y="176" font-weight="700" fill="#0E7C66">p → frame f</text><text x="325" y="202">2 → frame 9</text>
+<rect x="450" y="150" width="70" height="34" fill="#DDF0EA" stroke="#0E7C66"/><text x="485" y="172">f</text><rect x="520" y="150" width="80" height="34" fill="#FBEBD3" stroke="#B4530A"/><text x="560" y="172">d</text><text x="525" y="128">physical address</text></g>
+<path d="M75,184 L75,215 L250,215 M400,215 L485,215 L485,186" stroke="#223333" fill="none" stroke-width="2"/>
+<g font-size="14" fill="#223333"><text x="40" y="290">• Page number p indexes the page table; offset d is unchanged</text><text x="40" y="314">• Page size 2^n bytes ⇒ n offset bits; a TLB caches recent p → f entries</text></g>
+</svg>

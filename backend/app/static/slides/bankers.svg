@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" font-family="Helvetica, Arial, sans-serif">
+<title>Banker's algorithm: safe state</title>
+<rect width="640" height="360" fill="#ffffff"/><rect x="0" y="0" width="640" height="8" fill="#0E7C66"/><text x="32" y="54" font-size="26" font-weight="700" fill="#223333">Banker's algorithm: safe state</text>
+<g font-size="15" fill="#223333"><text x="40" y="92" font-weight="700">Available = (3, 3, 2)</text>
+<rect x="40" y="108" width="330" height="170" fill="#fff" stroke="#6E6A60"/><g font-weight="700"><text x="56" y="132">Process</text><text x="150" y="132">Allocation</text><text x="250" y="132">Need</text></g>
+<text x="56" y="160">P0</text><text x="150" y="160">0 1 0</text><text x="250" y="160">7 4 3</text><text x="56" y="188">P1</text><text x="150" y="188">2 0 0</text><text x="250" y="188">1 2 2</text><text x="56" y="216">P2</text><text x="150" y="216">3 0 2</text><text x="250" y="216">6 0 0</text><text x="56" y="244">P3</text><text x="150" y="244">2 1 1</text><text x="250" y="244">0 1 1</text><text x="56" y="272">P4</text><text x="150" y="272">0 0 2</text><text x="250" y="272">4 3 1</text>
+<text x="400" y="132" font-weight="700">Safe sequence found</text><text x="400" y="162" font-size="18" fill="#0E7C66" font-weight="700">P1, P3, P4, P0, P2</text><text x="400" y="196" font-size="13" fill="#445">Need ≤ Work ⇒ run, then</text><text x="400" y="216" font-size="13" fill="#445">Work = Work + Allocation</text><text x="400" y="246" font-size="13" fill="#445">Need = Max − Allocation</text></g>
+</svg>

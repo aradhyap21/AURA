@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" font-family="Helvetica, Arial, sans-serif">
+<title>Resource allocation graph</title>
+<rect width="640" height="360" fill="#ffffff"/><rect x="0" y="0" width="640" height="8" fill="#0E7C66"/><text x="32" y="54" font-size="26" font-weight="700" fill="#223333">Resource allocation graph</text>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#223333"/></marker></defs>
+<g font-size="16" font-weight="700" text-anchor="middle" fill="#223333"><circle cx="150" cy="130" r="30" fill="#E3E8FA" stroke="#3157D5"/><text x="150" y="136">P1</text><circle cx="150" cy="270" r="30" fill="#E3E8FA" stroke="#3157D5"/><text x="150" y="276">P2</text><rect x="300" y="105" width="50" height="50" fill="#FBEBD3" stroke="#B4530A"/><text x="325" y="136">R1</text><rect x="300" y="245" width="50" height="50" fill="#FBEBD3" stroke="#B4530A"/><text x="325" y="276">R2</text></g>
+<g stroke="#223333" stroke-width="2" fill="none" marker-end="url(#a)"><path d="M300,140 L182,134"/><path d="M180,262 L298,272"/><path d="M168,156 L298,255"/><path d="M312,246 L170,156" stroke-dasharray="0"/></g>
+<g font-size="14" fill="#223333"><text x="400" y="120" font-weight="700">Reading the graph</text><text x="400" y="146">• Request edge: process → resource</text><text x="400" y="170">• Assignment edge: resource → process</text><text x="400" y="200">• A cycle with single-instance</text><text x="412" y="220">resources means deadlock</text><text x="400" y="250">• With multiple instances, a cycle</text><text x="412" y="270">is necessary, not sufficient</text></g>
+</svg>

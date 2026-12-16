@@ -1,0 +1,97 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Suspense } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  usePathname: () => '/app/subjects/x',
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+import { FormData as NodeFormData } from 'undici';
+import { File as NodeFile } from 'node:buffer';
+import { advance, setupMockApi } from '../helpers/mockServer';
+import { AuthProvider } from '@/lib/auth/auth';
+import SubjectPage from '@/app/app/subjects/[subjectId]/page';
+import { api } from '@/lib/api/client';
+
+setupMockApi('demo-student');
+
+let client: QueryClient;
+const renderSubject = async (id: string) => {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  await act(async () => {
+    render(
+      <QueryClientProvider client={client}><AuthProvider>
+        <Suspense fallback={null}><SubjectPage params={Promise.resolve({ subjectId: id })} /></Suspense>
+      </AuthProvider></QueryClientProvider>,
+    );
+  });
+};
+// jsdom's FormData/File cannot be serialised by Node's fetch, so use Node's own in this suite.
+vi.stubGlobal('FormData', NodeFormData);
+const file = (name: string) => new NodeFile(['hello'], name) as unknown as File;
+
+describe('Subject page', () => {
+  beforeEach(() => {
+    window.localStorage.setItem('aura-demo-user', JSON.stringify({ id: 'demo-student', name: 'Demo Student', email: 'demo@aura.local' }));
+  });
+
+  it('lists 6 high-priority rows with the misconception detail', async () => {
+    await renderSubject('sub_os');
+    const group = await screen.findByRole('region', { name: /High priority · 6/ });
+    expect(within(group).getAllByRole('listitem')).toHaveLength(6);
+    const row = within(group).getByText(/^CPU Scheduling/).closest('li')!;
+    expect(within(row).getByText('Misconception')).toBeInTheDocument();
+    expect(within(row).getByRole('img', { name: 'At Understand · next Apply' })).toBeInTheDocument();
+  });
+
+  it('by unit shows missing syllabus topics', async () => {
+    await renderSubject('sub_os');
+    await userEvent.click(await screen.findByRole('tab', { name: 'By unit' }));
+    expect(screen.getByText('Disk scheduling (Unit 5) — No material found')).toBeInTheDocument();
+  });
+
+  it('needs-work card lists reasons', async () => {
+    await renderSubject('sub_os');
+    const card = await screen.findByRole('region', { name: 'Needs work' });
+    expect(within(card).getByText(/^CPU Scheduling/).closest('li')).toHaveTextContent('Misconception');
+    expect(within(card).getByText(/Semaphores/).closest('li')).toHaveTextContent('Stuck at Remember');
+    expect(within(card).getByText(/Revise weak topics \(\d+\)/)).toBeInTheDocument();
+  });
+
+  it('shows the processing message while the only file is processing', async () => {
+    const s = await api.createSubject({ name: 'Networks', examDate: null, examType: null });
+    await api.uploadFiles(s.id, [{ file: file('a.pdf'), role: 'material' }]);
+    await renderSubject(s.id);
+    expect(await screen.findByText(/Reading your files… topics will appear here/)).toBeInTheDocument();
+  });
+
+  it('shows the all-failed state for corrupt.pdf', async () => {
+    const s = await api.createSubject({ name: 'Networks', examDate: null, examType: null });
+    await api.uploadFiles(s.id, [{ file: file('corrupt.pdf'), role: 'material' }]);
+    advance(10);
+    await renderSubject(s.id);
+    expect(await screen.findByText("We couldn't read any of your files")).toBeInTheDocument();
+  });
+
+  it('keeps order until Refresh is clicked after the ranking changes', async () => {
+    const s = await api.createSubject({ name: 'Networks', examDate: null, examType: null });
+    await api.uploadFiles(s.id, [{ file: file('a.pdf'), role: 'material' }]);
+    advance(10);
+    await renderSubject(s.id);
+    await screen.findByRole('region', { name: /High priority/ });
+    const titles = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    const before = titles();
+    expect(screen.queryByText('Ranking updated')).not.toBeInTheDocument();
+    await api.uploadFiles(s.id, [{ file: file('b.pdf'), role: 'material' }]);
+    advance(20);
+    await act(async () => { await client.invalidateQueries({ queryKey: ['topics', s.id] }); });
+    expect(await screen.findByText('Ranking updated')).toBeInTheDocument();
+    expect(titles()).toEqual(before);
+    fireEvent.click(screen.getByRole('button', { name: /Refresh/ }));
+    expect(screen.queryByText('Ranking updated')).not.toBeInTheDocument();
+  });
+});

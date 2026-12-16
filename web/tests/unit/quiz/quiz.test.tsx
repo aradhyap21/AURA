@@ -1,0 +1,130 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Suspense } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  usePathname: () => '/x',
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+import { setupMockApi } from '../helpers/mockServer';
+import { AuthProvider } from '@/lib/auth/auth';
+import { Toaster } from '@/components/ui/sonner';
+import QuizPage from '@/app/app/subjects/[subjectId]/topics/[topicId]/quiz/[quizId]/page';
+import { api } from '@/lib/api/client';
+import { loadState } from '@/mocks/db';
+
+setupMockApi('demo-student');
+
+const correctIndexOf = (qid: string) => loadState('demo-student').questions.find((q) => q.id === qid)!.correctIndex;
+
+async function renderQuiz(quizId: string) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  let r!: ReturnType<typeof render>;
+  await act(async () => {
+    r = render(
+      <QueryClientProvider client={client}><AuthProvider>
+        <Toaster />
+        <Suspense fallback={null}><QuizPage params={Promise.resolve({ subjectId: 'sub_os', topicId: 'top_paging', quizId })} /></Suspense>
+      </AuthProvider></QueryClientProvider>,
+    );
+  });
+  return r;
+}
+
+const start = async (mode: 'quiz' | 'placement' = 'quiz') => (await api.startQuiz('top_paging', mode));
+const check = () => screen.getByRole('button', { name: 'Check answer' });
+const pickWith = async (optionLetter: string, conf: string) => {
+  await userEvent.keyboard(optionLetter);
+  await userEvent.keyboard(conf);
+};
+
+describe('Quiz page', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.localStorage.setItem('aura-demo-user', JSON.stringify({ id: 'demo-student', name: 'Demo Student', email: 'demo@aura.local' }));
+  });
+
+  it('enables Check answer only with an option and a confidence', async () => {
+    const s = await start();
+    await renderQuiz(s.id);
+    await screen.findByText('1 / 10');
+    expect(check()).toBeDisabled();
+    await userEvent.click(screen.getAllByRole('radio')[0]);
+    expect(check()).toBeDisabled();
+    await userEvent.click(screen.getByRole('radio', { name: 'Sure' }));
+    expect(check()).toBeEnabled();
+  });
+
+  it('works by keyboard alone and records a double Enter once', async () => {
+    const s = await start();
+    await renderQuiz(s.id);
+    await screen.findByText('1 / 10');
+    await userEvent.keyboard('b');
+    await userEvent.keyboard('4');
+    await userEvent.keyboard('{Enter}{Enter}');
+    expect(await screen.findByRole('button', { name: /Next question/ })).toBeInTheDocument();
+    expect((await api.getQuiz(s.id)).answers).toHaveLength(1);
+    expect(await screen.findByText('1 / 10')).toBeInTheDocument();
+  });
+
+  it('flags a confident wrong answer as a misconception', async () => {
+    const s = await start();
+    await renderQuiz(s.id);
+    await screen.findByText('1 / 10');
+    const wrong = (correctIndexOf(s.current!.id) + 1) % 4;
+    await pickWith('abcd'[wrong], '5');
+    await userEvent.keyboard('{Enter}');
+    expect(await screen.findByText(/Misconception flagged: you were certain, but this is a common mix-up/)).toBeInTheDocument();
+    expect(screen.getByText(/Your answer · Certain/)).toBeInTheDocument();
+    expect(screen.getByText('Correct', { selector: 'span' })).toBeInTheDocument();
+  });
+
+  it('resumes on the next unanswered question after a remount', async () => {
+    const s = await start();
+    for (let i = 0; i < 3; i++) {
+      const cur = (await api.getQuiz(s.id)).current!;
+      await api.answer(s.id, { questionId: cur.id, optionIndex: 0, confidence: 3 });
+    }
+    const before = (await api.getQuiz(s.id)).current!;
+    const { unmount } = await renderQuiz(s.id);
+    expect(await screen.findByText('4 / 10')).toBeInTheDocument();
+    expect(screen.getByText(before.text)).toBeInTheDocument();
+    unmount();
+    await renderQuiz(s.id);
+    expect(await screen.findByText('4 / 10')).toBeInTheDocument();
+    expect(screen.getByText(before.text)).toBeInTheDocument();
+  });
+
+  it('toasts when two confident correct answers move up a level', async () => {
+    const s = await start();
+    await renderQuiz(s.id);
+    for (let i = 0; i < 2; i++) {
+      const cur = (await api.getQuiz(s.id)).current!;
+      await screen.findByText(cur.text);
+      await pickWith('abcd'[correctIndexOf(cur.id)], '4');
+      await userEvent.keyboard('{Enter}');
+      if (i === 0) {
+        await userEvent.click(await screen.findByRole('button', { name: /Next question/ }));
+      }
+    }
+    expect(await screen.findByText('Up to Understand!')).toBeInTheDocument();
+  });
+
+  it('shows where a placement test starts', async () => {
+    const s = await start('placement');
+    await renderQuiz(s.id);
+    for (let i = 0; i < 4; i++) {
+      const cur = (await api.getQuiz(s.id)).current!;
+      await screen.findByText(cur.text);
+      await pickWith('abcd'[correctIndexOf(cur.id)], '4');
+      await userEvent.keyboard('{Enter}');
+      await userEvent.click(await screen.findByRole('button', { name: /Next question|See results/ }));
+    }
+    await waitFor(() => expect(screen.getByText(/You start at /)).toBeInTheDocument());
+    expect(screen.getByRole('link', { name: /Start quiz at/ })).toBeInTheDocument();
+  });
+});

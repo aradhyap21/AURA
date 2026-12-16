@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { api } from '@/lib/api/client';
 import { loadState } from '@/mocks/db';
-import { useMockApi } from './_server';
+import { setupMockApi } from './_server';
 
-useMockApi();
+setupMockApi();
 const PAGING = 'top_paging';
 
 async function answer(quizId: string, qId: string, correct: boolean, confidence: 1 | 2 | 3 | 4 | 5) {

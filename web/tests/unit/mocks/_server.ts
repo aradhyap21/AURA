@@ -10,7 +10,7 @@ export let clock = BASE.getTime();
 export const advance = (sec: number) => { clock = BASE.getTime() + sec * 1000; };
 
 /** Wires msw/node, fresh in-memory storage, a controllable clock and a demo token per test. */
-export function useMockApi(userId = 'u1') {
+export function setupMockApi(userId = 'u1') {
   const server = setupServer(...handlers);
   beforeAll(() => {
     process.env.NEXT_PUBLIC_API_BASE_URL = 'http://localhost/api';

@@ -49,6 +49,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Token getter is registered synchronously so children's first requests are authorised.
+  // eslint-disable-next-line react-hooks/refs -- the getter only reads the ref lazily, at request time
   setTokenGetter(async () => {
     if (tokenRef.current) return tokenRef.current;
     const demo = typeof window === "undefined" ? null : readDemo();

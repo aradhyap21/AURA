@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { api, ApiError, setTokenGetter } from '@/lib/api/client';
-import { useMockApi } from './_server';
+import { setupMockApi } from './_server';
 
-useMockApi();
+setupMockApi();
 
 describe('subjects handlers', () => {
   it('rejects requests with no token', async () => {

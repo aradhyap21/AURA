@@ -19,6 +19,7 @@ export const useTopics = (id: string) => useQuery({ queryKey: ["topics", id], qu
 export const useTopic = (id: string) => useQuery({ queryKey: ["topic", id], queryFn: () => api.getTopic(id), enabled: !!id });
 export const useSource = (id: string) => useQuery({ queryKey: ["source", id], queryFn: () => api.getSource(id), enabled: !!id });
 export const useQuiz = (id: string) => useQuery({ queryKey: ["quiz", id], queryFn: () => api.getQuiz(id), enabled: !!id });
+export const useWritten = (id: string) => useQuery({ queryKey: ["written", id], queryFn: () => api.getWritten(id), enabled: !!id });
 export const usePlan = (subjectId: string) => useQuery({ queryKey: ["plan", subjectId], queryFn: () => api.getPlan(subjectId), enabled: !!subjectId });
 export const useRemediation = (id: string) => useQuery({ queryKey: ["remediation", id], queryFn: () => api.remediation(id), enabled: !!id });
 
@@ -63,7 +64,7 @@ export const useStartWritten = () =>
   useInvalidating((topicId: string) => api.startWritten(topicId), () => []);
 export const useSubmitWritten = () =>
   useInvalidating((v: { writtenId: string; text: string; topicId: string; subjectId: string }) => api.submitWritten(v.writtenId, v.text),
-    (v) => [["topic", v.topicId], ["topics", v.subjectId], ["subject", v.subjectId], ["subjects"]]);
+    (v) => [["written", v.writtenId], ["topic", v.topicId], ["topics", v.subjectId], ["subject", v.subjectId], ["subjects"]]);
 export const useCreatePlan = () =>
   useInvalidating((v: { subjectId: string; minutes: number }) => api.createPlan(v.subjectId, v.minutes),
     (v) => [["plan", v.subjectId]]);

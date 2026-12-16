@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AURA — Mockup 4: Landing page</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#FAF7F0; --card:#FFFDF8; --ink:#1B1A17; --muted:#6E6A60; --line:#E7E1D3; --chip:#EFE9DB;
+          --accent:#0E7C66; --accent-soft:#DDF0EA; --hot:#B4530A; --hot-bg:#FBEBD3; --bad:#C2412D; --bad-bg:#FBE4DE; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Inter, system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  .note { background: #1B1A17; color: #EDE8DC; font-size: 13px; text-align: center; padding: 10px; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 32px; }
+  .serif { font-family: Fraunces, Georgia, serif; letter-spacing: -0.03em; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; font: 600 15px Inter; border: 0; border-radius: 999px; padding: 14px 24px; background: var(--accent); color: #fff; text-decoration: none; }
+  .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .btn.sm { padding: 9px 16px; font-size: 14px; }
+  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+
+  nav { display: flex; align-items: center; gap: 28px; padding: 22px 0; }
+  .logo { font: 700 26px Fraunces, serif; letter-spacing: -0.02em; } .logo b { color: var(--accent); }
+  nav a { color: var(--muted); font-size: 14.5px; text-decoration: none; }
+  nav .sp { flex: 1; }
+  .toggle { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--line); font-size: 15px; }
+
+  /* hero */
+  .hero { display: grid; grid-template-columns: 1.02fr 1fr; gap: 56px; align-items: center; padding: 56px 0 72px; }
+  .hero h1 { font: 700 68px/1.0 Fraunces, serif; letter-spacing: -0.04em; margin: 16px 0 22px; }
+  .hero h1 em { font-style: italic; color: var(--accent); font-weight: 600; }
+  .hero p.lead { font-size: 19px; line-height: 1.55; color: var(--muted); max-width: 520px; margin-bottom: 30px; }
+  .hero .cta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .hero .fine { margin-top: 16px; font-size: 13.5px; color: var(--muted); }
+  .formats { display: flex; gap: 8px; margin-top: 28px; flex-wrap: wrap; }
+  .formats span { font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 8px; background: var(--chip); color: var(--muted); }
+
+  /* hero visual: files -> ranked */
+  .demo { position: relative; height: 480px; }
+  .paper { position: absolute; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 20px 40px -18px rgba(60,45,20,.25); }
+  .f { width: 150px; height: 104px; padding: 12px; font-size: 11.5px; font-weight: 600; }
+  .f i { display: block; height: 6px; border-radius: 3px; background: var(--chip); margin-top: 8px; }
+  .f .ty { display: inline-block; font-size: 10px; color: #fff; border-radius: 5px; padding: 2px 6px; margin-bottom: 6px; }
+  .f1 { top: 0; left: 0; transform: rotate(-6deg); } .f2 { top: 34px; left: 120px; transform: rotate(3deg); } .f3 { top: 6px; left: 260px; transform: rotate(-2deg); }
+  .arrow { position: absolute; top: 146px; left: 40px; font: 600 13px Inter; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .rank { top: 178px; left: 30px; right: 0; padding: 18px 20px; }
+  .rank h4 { font: 700 17px Fraunces, serif; margin-bottom: 4px; } .rank small { color: var(--muted); font-size: 12.5px; }
+  .r { display: grid; grid-template-columns: 22px 1fr 96px; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .r:first-of-type { margin-top: 12px; }
+  .r b { font-weight: 600; } .r .n { color: var(--muted); font-size: 12px; font-weight: 700; }
+  .r .why { display: block; font-size: 12px; color: var(--hot); font-weight: 500; margin-top: 2px; }
+  .lad { display: flex; gap: 2px; } .lad i { flex: 1; height: 6px; border-radius: 2px; background: var(--chip); } .lad i.on { background: var(--accent); } .lad.w i.on { background: var(--bad); }
+  .sticky { position: absolute; right: -14px; top: 112px; width: 190px; padding: 12px 14px; background: #FFF3C4; border-radius: 4px; transform: rotate(4deg);
+            font: 600 15px/1.3 Fraunces, serif; box-shadow: 0 14px 24px -14px rgba(0,0,0,.3); }
+
+  /* sections */
+  section { padding: 84px 0; border-top: 1px solid var(--line); }
+  h2.big { font: 700 46px/1.05 Fraunces, serif; letter-spacing: -0.035em; margin: 12px 0 14px; max-width: 760px; }
+  h2.big em { font-style: italic; color: var(--accent); font-weight: 600; }
+  p.sub { color: var(--muted); font-size: 17px; line-height: 1.55; max-width: 640px; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 44px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 26px; }
+  .step .num { font: 700 44px Fraunces, serif; color: var(--chip); -webkit-text-stroke: 1.5px var(--accent); line-height: 1; }
+  .step h3 { font-size: 19px; margin: 16px 0 8px; letter-spacing: -0.01em; }
+  .step p { color: var(--muted); font-size: 15px; line-height: 1.55; }
+
+  .bloom { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+  .stairs { display: flex; flex-direction: column-reverse; gap: 6px; }
+  .stair { display: flex; align-items: center; gap: 14px; padding: 13px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); font-size: 14.5px; }
+  .stair b { width: 110px; font-weight: 600; } .stair span { color: var(--muted); font-size: 13.5px; }
+  .stair.done { background: var(--accent-soft); border-color: transparent; } .stair.done b { color: var(--accent); }
+  .stair.now { background: var(--accent); color: #fff; border-color: transparent; } .stair.now span { color: #d5efe7; }
+  .stair:nth-child(1) { margin-right: 100px; } .stair:nth-child(2) { margin-right: 80px; } .stair:nth-child(3) { margin-right: 60px; }
+  .stair:nth-child(4) { margin-right: 40px; } .stair:nth-child(5) { margin-right: 20px; }
+  .points { margin-top: 22px; } .points li { list-style: none; padding: 10px 0 10px 30px; position: relative; font-size: 15.5px; line-height: 1.5; border-top: 1px solid var(--line); }
+  .points li::before { content: "✓"; position: absolute; left: 4px; color: var(--accent); font-weight: 700; }
+
+  .cmp { margin-top: 40px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+  .cmp table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .cmp th, .cmp td { text-align: left; padding: 16px 22px; border-top: 1px solid var(--line); }
+  .cmp thead th { border-top: 0; font-size: 13px; color: var(--muted); font-weight: 600; background: var(--bg); }
+  .cmp thead th.us { color: var(--accent); }
+  .cmp td.us { font-weight: 600; } .cmp td.them { color: var(--muted); }
+  .y { color: var(--accent); } .n { color: var(--bad); }
+
+  .anycol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 36px; }
+  .anycol div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .anycol b { display: block; font-size: 15px; margin-bottom: 4px; } .anycol span { color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+
+  .final { text-align: center; padding: 96px 0; }
+  .final h2 { font: 700 56px/1.02 Fraunces, serif; letter-spacing: -0.04em; margin-bottom: 18px; }
+  .final h2 em { font-style: italic; color: var(--accent); font-weight: 600; }
+  .final p { color: var(--muted); font-size: 17px; margin-bottom: 28px; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; display: flex; gap: 22px; font-size: 13.5px; color: var(--muted); }
+  footer .sp { flex: 1; }
+</style>
+</head>
+<body>
+<div class="note">Mockup 4: landing page (Paper &amp; Ink). All copy is a draft. There are no testimonials or user numbers yet, because we have none to show honestly.</div>
+
+<div class="wrap">
+  <nav>
+    <div class="logo">aura<b>.</b></div>
+    <a>How it works</a><a>Bloom levels</a><a>Why AURA</a>
+    <div class="sp"></div>
+    <div class="toggle">☾</div>
+    <a>Log in</a>
+    <a class="btn sm">Start free</a>
+  </nav>
+
+  <div class="hero">
+    <div>
+      <div class="eyebrow">For last-minute exam prep</div>
+      <h1>Your notes, turned into <em>what to study tonight.</em></h1>
+      <p class="lead">Upload your lecture slides, notes and past papers. AURA finds every topic, ranks what's most likely to come,
+         and quizzes you until you actually know it.</p>
+      <div class="cta">
+        <a class="btn">Upload your notes: it's free →</a>
+        <a class="btn ghost">See how it works</a>
+      </div>
+      <p class="fine">Any college, any course, any syllabus. Sign in with Google in one click.</p>
+      <div class="formats"><span>PDF</span><span>PPT / PPTX</span><span>DOC / DOCX</span><span>TXT</span><span>Scanned pages</span><span>Photos of notes</span></div>
+    </div>
+
+    <div class="demo">
+      <div class="paper f f1"><span class="ty" style="background:#C2412D">PPTX</span><br>Lecture 3 — Scheduling<i></i><i style="width:70%"></i></div>
+      <div class="paper f f2"><span class="ty" style="background:#3157D5">PDF</span><br>OS End-sem 2024<i></i><i style="width:60%"></i></div>
+      <div class="paper f f3"><span class="ty" style="background:#6E6A60">JPG</span><br>whiteboard.jpg<i></i><i style="width:80%"></i></div>
+      <div class="arrow">↓ AURA reads it all, diagrams too</div>
+      <div class="paper rank">
+        <h4>Start here: Operating Systems</h4><small>18 topics · ranked by exam priority</small>
+        <div class="r"><span class="n">01</span><div><b>CPU Scheduling</b><span class="why">Asked in 3 of 4 past papers</span></div><div class="lad w"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="r"><span class="n">02</span><div><b>Deadlocks</b><span class="why">In 4 lectures + 3 past papers</span></div><div class="lad"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
+        <div class="r"><span class="n">03</span><div><b>Paging &amp; Virtual Memory</b><span class="why">In 4 lectures + 2 past papers</span></div><div class="lad"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      </div>
+      <div class="sticky">Exam in 2 days. 3 hours tonight. Plan ready ✓</div>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">How it works</div>
+    <h2 class="big">Three steps from a pile of PDFs to <em>knowing it.</em></h2>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><h3>Drop in everything</h3><p>Slides, notes, textbook chapters, scanned pages and photos. Add past papers and your syllabus if you have them.</p></div>
+      <div class="step"><div class="num">2</div><h3>See what matters first</h3><p>Every topic is ranked by how often it shows up in your material and your past papers, so you know exactly where to start.</p></div>
+      <div class="step"><div class="num">3</div><h3>Quiz until it sticks</h3><p>Questions climb Bloom's levels as you improve. Confident-but-wrong answers get caught and fixed before the exam does it for you.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap bloom">
+    <div>
+      <div class="eyebrow">Built on Bloom's taxonomy</div>
+      <h2 class="big">Not just "did you read it". <em>Can you use it?</em></h2>
+      <p class="sub">Most quiz apps only check if you remember. AURA moves you up the same six levels examiners write questions for.</p>
+      <ul class="points">
+        <li>Take a 2-minute placement test and skip what you already know</li>
+        <li>Tap how sure you are, so lucky guesses don't count as knowing</li>
+        <li>Write longer answers for Evaluate and Create, marked against your notes</li>
+      </ul>
+    </div>
+    <div class="stairs">
+      <div class="stair done"><b>Remember</b><span>Recall the definition</span></div>
+      <div class="stair done"><b>Understand</b><span>Explain it in your words</span></div>
+      <div class="stair now"><b>Apply</b><span>Solve the numerical. You're here</span></div>
+      <div class="stair"><b>Analyze</b><span>Compare and break it down</span></div>
+      <div class="stair"><b>Evaluate</b><span>Judge and justify a choice</span></div>
+      <div class="stair"><b>Create</b><span>Design something new</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">Why AURA</div>
+    <h2 class="big">Made from <em>your</em> material, not someone else's.</h2>
+    <p class="sub">Notes collections only cover some colleges and some subjects. AURA works on whatever your professor actually taught.</p>
+    <div class="cmp">
+      <table>
+        <thead><tr><th></th><th class="us">AURA</th><th>Typical notes &amp; PYQ sites</th></tr></thead>
+        <tbody>
+          <tr><td>Works for any college and syllabus</td><td class="us"><span class="y">✓</span> Built from your files</td><td class="them"><span class="n">✕</span> Only the colleges they've collected</td></tr>
+          <tr><td>Tells you what to study first</td><td class="us"><span class="y">✓</span> Ranked automatically, from your past papers</td><td class="them">Hand-picked, often paid, for a few subjects</td></tr>
+          <tr><td>Tests whether you know it</td><td class="us"><span class="y">✓</span> Adaptive quizzes on Bloom's levels</td><td class="them"><span class="n">✕</span> Download and read</td></tr>
+          <tr><td>Reads diagrams and scanned pages</td><td class="us"><span class="y">✓</span> OCR + diagram reading</td><td class="them"><span class="n">✕</span></td></tr>
+          <tr><td>Plans your remaining hours</td><td class="us"><span class="y">✓</span> "3 hours tonight" plan</td><td class="them"><span class="n">✕</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">Any course</div>
+    <h2 class="big">Engineering, medicine, law, commerce. <em>If it's in your notes, it works.</em></h2>
+    <div class="anycol">
+      <div><b>📄 Any format</b><span>PDF, PowerPoint, Word, text files and photos of handwritten notes.</span></div>
+      <div><b>🗂 Past papers</b><span>Optional. They push frequently asked topics to the top.</span></div>
+      <div><b>📋 Syllabus</b><span>Optional. Groups topics into your units and flags what's missing.</span></div>
+      <div><b>🔒 Private</b><span>Your files are only yours. Delete a subject or your account anytime.</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap final">
+  <h2>The exam is coming.<br><em>Start with what matters.</em></h2>
+  <p>Free to use. No college or syllabus list to pick from. Just your notes.</p>
+  <a class="btn">Upload your notes →</a>
+</div>
+
+<div class="wrap"><footer><div class="logo" style="font-size:20px">aura<b>.</b></div><div class="sp"></div><span>Privacy</span><span>Terms</span><span>Contact</span><span>B.Tech research project</span></footer></div>
+</body>
+</html>

@@ -1,9 +1,9 @@
 """FastAPI dependencies and ownership helpers. Another user's id is always 404, never 403."""
 from __future__ import annotations
 
-from typing import Iterator
+from typing import Annotated, Any, Iterator
 
-from fastapi import Depends, Request
+from fastapi import Body, Depends, Request
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -95,13 +95,18 @@ def owned_source(db: Session, user: m.User, source_id: str) -> m.Source:
     return src
 
 
-async def json_body(request: Request) -> dict | None:
-    """The request body as a dict, or None when it is missing, malformed or not an object."""
-    try:
-        b = await request.json()
-    except Exception:  # noqa: BLE001
-        return None
-    return b if isinstance(b, dict) else None
+def as_dict(body: Any) -> dict | None:
+    """A parsed JSON body as a dict, or None when it is missing or not an object."""
+    return body if isinstance(body, dict) else None
+
+
+# Routes are plain `def` (run in the threadpool, so DB and provider calls never block the event loop) and take
+# the body through this parameter type instead of awaiting request.json().
+def _json_body(body: Any = Body(default=None)) -> Any:
+    return body
+
+
+JsonBody = Annotated[Any, Depends(_json_body)]
 
 
 def owned_quiz(db: Session, user: m.User, quiz_id: str, message: str | None = None) -> m.QuizSession:

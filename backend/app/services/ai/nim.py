@@ -40,11 +40,11 @@ class NimProvider:
         if client is None:
             from openai import OpenAI
 
-            client = OpenAI(base_url=base_url, api_key=api_key, timeout=40)
+            client = OpenAI(base_url=base_url, api_key=api_key, timeout=40, max_retries=1)
         self.client = client
 
     # -- plumbing ----------------------------------------------------------------------------
-    def _chat(self, system: str, user: str, json_mode: bool = True) -> str:
+    def _chat(self, system: str, user: str) -> str:
         r = self.client.chat.completions.create(
             model=self.model, temperature=0.3, max_tokens=1800,
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -154,13 +154,13 @@ class NimProvider:
     def answer(self, question: str, context: str, strict: bool) -> Iterator[str]:
         rule = ("Answer ONLY from the material. If it is not there, say you could not find it."
                 if strict else "Prefer the material; if it does not cover the question, answer briefly from general knowledge and say so.")
+        got = False
         try:
             stream = self.client.chat.completions.create(
                 model=self.model, temperature=0.2, max_tokens=700, stream=True,
                 messages=[{"role": "system", "content": f"You are AURA, a study assistant. {rule}"},
                           {"role": "user", "content": f"Material:\n{context[:6000]}\n\nQuestion: {question}"}],
             )
-            got = False
             for ev in stream:
                 piece = ev.choices[0].delta.content if ev.choices else None
                 if piece:
@@ -169,6 +169,10 @@ class NimProvider:
             if got:
                 return
         except Exception as e:  # noqa: BLE001
+            if got:  # the reader already has partial text: never splice a different answer onto it
+                log.warning("NIM stream broke after partial output: %s", e)
+                yield "\n\n(Answer interrupted. Try again.)"
+                return
             log.warning("NIM answer failed, using heuristic: %s", e)
         yield from self._fallback.answer(question, context, strict)
 

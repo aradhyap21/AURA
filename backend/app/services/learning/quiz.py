@@ -1,7 +1,11 @@
 """Quiz and placement sessions, ported from web/src/mocks/quiz.ts (with rulings R6 and R9)."""
 from __future__ import annotations
 
-from sqlalchemy import select
+import threading
+from collections import OrderedDict
+
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from ... import models as m
@@ -14,7 +18,28 @@ from .rules import TopicProgress, apply_mcq_answer, initial_progress, is_misconc
 
 TOTAL = {"quiz": 10, "placement": 4}
 UNSEEN_MIN = 3  # top the pool up from the provider when fewer unseen questions than this remain
-_TRIED: dict[tuple[str, int], int] = {}  # (topic, level) -> bank size at the last top-up attempt
+
+
+class _Tried:
+    """(topic, level) -> bank size at the last top-up attempt. Thread-safe and bounded (oldest entries drop first)."""
+
+    def __init__(self, cap: int = 2048):
+        self._d: OrderedDict[tuple[str, int], int] = OrderedDict()
+        self._lock, self._cap = threading.Lock(), cap
+
+    def get(self, key: tuple[str, int]) -> int | None:
+        with self._lock:
+            return self._d.get(key)
+
+    def __setitem__(self, key: tuple[str, int], value: int) -> None:
+        with self._lock:
+            self._d[key] = value
+            self._d.move_to_end(key)
+            while len(self._d) > self._cap:
+                self._d.popitem(last=False)
+
+
+_TRIED = _Tried()
 
 
 def cap4(level: int) -> int:
@@ -118,7 +143,16 @@ def start_session(db: Session, user: m.User, topic: m.Topic, mode: str, provider
     qs = m.QuizSession(topic_id=topic.id, user_id=user.id, mode=mode, total=TOTAL[mode], idx=0, current_question_id=first.id,
                        start_level=progress.level)
     db.add(qs)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:  # a parallel start won (partial unique index on active sessions): resume that one
+        db.rollback()
+        active = active_session(db, user.id, topic.id)
+        if active is None:
+            raise
+        if active.mode != mode:
+            raise ApiError(409, "invalid", "Finish or exit your current quiz first.")
+        return active, False
     return qs, True
 
 
@@ -145,7 +179,17 @@ def submit_answer(db: Session, user: m.User, qs: m.QuizSession, topic: m.Topic, 
     correct = opt == question.correct_index
     mis = is_misconception(correct, conf)
     before = progress_of(topic)
-    row = m.QuizAnswer(session_id=qs.id, question_id=qid, position=len(qs.answers), option_index=opt, confidence=conf,
+    # Compare-and-swap on the session: only the request that still sees the expected idx and question may apply progress.
+    position = len(qs.answers)
+    try:
+        won = db.execute(update(m.QuizSession).where(
+            m.QuizSession.id == qs.id, m.QuizSession.idx == qs.idx, m.QuizSession.current_question_id == qid,
+            m.QuizSession.finished.is_(False)).values(idx=qs.idx + 1)).rowcount == 1
+    except OperationalError:  # SQLite: another writer got in first (stale snapshot or lock)
+        won = False
+    if not won:
+        return _lost_race(db, qs, qid)
+    row = m.QuizAnswer(session_id=qs.id, question_id=qid, position=position, option_index=opt, confidence=conf,
                        correct=correct, misconception=mis)
     qs.answers.append(row)
     n = len(qs.answers)
@@ -178,5 +222,18 @@ def submit_answer(db: Session, user: m.User, qs: m.QuizSession, topic: m.Topic, 
         level_changed="up" if after.level > before.level else "down" if after.level < before.level else None,
         session=session_view(db, qs, topic))
     row.result_json = result.model_dump(by_alias=True, mode="json")
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:  # (session, position) already taken: a parallel submit committed first
+        return _lost_race(db, qs, qid)
     return result
+
+
+def _lost_race(db: Session, qs: m.QuizSession, qid: str) -> s.AnswerResult:
+    """A parallel submit of the same question won. Undo ours and replay the stored result (R6), else 400."""
+    db.rollback()
+    db.refresh(qs)
+    prior = next((a for a in reversed(qs.answers) if a.question_id == qid), None)
+    if prior is not None and prior.result_json:
+        return s.AnswerResult.model_validate(prior.result_json)
+    raise invalid("That question is not the current one.")

@@ -69,10 +69,13 @@ Upload stores the file and inserts a `files` row with `stage=queued`. An in-proc
 ```
 queued -> extracting -> ocr (only if scanned PDF or an image)
        -> diagrams (pptx images; only when an AI vision provider is configured, otherwise skipped)
+       -> building topics (stage "diagrams" is reused while the subject's topics are rebuilt)
        -> done | failed
 ```
 
-On startup, files left in a non-final stage (queued, extracting, ocr, diagrams) are re-queued, because the in-process pool loses jobs on restart.
+A file is `done` only after `rebuild_subject` has committed, so "done" always means its topics exist. If extraction worked but the rebuild raised, the file is `failed` ("We read this file but couldn't build topics. Retry.") with its extracted text kept, and `POST /files/{id}/retry` only rebuilds. On startup, a subject that has done material files but no topics gets a rebuild re-queued.
+
+On startup, files left in a non-final stage (queued, extracting, ocr, diagrams) are re-queued, because the in-process pool loses jobs on restart. The pool, the per-subject rebuild locks and the `_TRIED` top-up cache live in one process: run a single uvicorn worker (or move jobs to an external queue and locks to the database before scaling out).
 
 Failure never affects other files: `error` holds a plain-language reason ("We couldn't open this file. It may be damaged or password-protected."). `POST /files/{id}/retry` re-queues.
 
@@ -83,6 +86,8 @@ Failure never affects other files: `error` holds a plain-language reason ("We co
 **Syllabus.** Units come from lines like `Unit N` / `Module N` (with the title after it); the lines that follow are syllabus topics. Each is assigned to the existing topic with highest keyword overlap, which also gets `unitId`. Syllabus lines with no match go to `missingSyllabusTopics`.
 
 **Limits.** Enforced at upload: type, 50 MB, 30 files, 300 pages (page counts from the extractor or file size heuristic), and 10 subjects.
+
+**Bounded parsing.** docx and pptx are zips: before parsing, the uncompressed sizes are summed and the file fails if the total is over 200 MB or the ratio is over 100:1. PDFs fail when the page count is over 300 (read before any page is parsed); scanned PDFs over 100 pages are not OCR'd. Every file has a time budget (`PROCESSING_TIMEOUT_S`, default 300 s) checked between pages, slides and paragraph batches. These failures say "This file is too large or complex to read." Text cleaning removes control characters only, so accented and non-Latin text survives.
 
 ## 7. AI provider interface
 
@@ -134,4 +139,18 @@ Every error body is `{"code": ..., "message": ..., "detail": ...?}` with `code` 
 - `quiz_answers` gained `position` and lost its `(session_id, question_id)` unique constraint (R6 cycling); `written_sessions` gained `progress_json` so a repeat submit returns the same result.
 - `GET /written/{id}` was added so the written page survives a reload.
 - `QuizSession.progress` in a response is the topic's live progress; the copy inside a stored `AnswerResult` is the snapshot from that answer.
-- Two simultaneous first submits of the same current question are not locked against each other (single-user app, SQLite serialises writes); a Postgres deployment should add `SELECT ... FOR UPDATE` on the session row.
+- (Superseded by section 13: concurrent submits are now guarded.)
+
+## 13. Concurrency and request limits (fix round 1)
+
+**Threadpool routes.** Every route that touches the database or an AI provider is a plain `def`, so FastAPI runs it in its threadpool and a slow NIM call (40 s timeout, `max_retries=1`) never blocks the event loop. JSON bodies come in through the `JsonBody` dependency instead of `await request.json()`. Ask does its count and database reads in the route, then returns a `StreamingResponse` over a sync generator, which Starlette iterates in the threadpool.
+
+**Guards against double work.**
+- `quiz_answers` has `UNIQUE(session_id, position)`. `submit_answer` first runs `UPDATE quiz_sessions SET idx = idx + 1 WHERE id = :id AND idx = :expected AND current_question_id = :qid AND finished = false`. If no row changes (or SQLite reports a busy/stale write, or the unique key fires at commit), the request rolls back and replays the stored result (R6) or answers 400. Progress is applied once.
+- `quiz_sessions` has a partial unique index on `(user_id, topic_id)` where `finished` is false. A parallel start that loses the race resumes the winner: same mode 200, other mode 409 (R9).
+- The Ask limit stays one conditional `UPDATE ... WHERE count < cap`.
+- SQLite runs with `journal_mode=WAL` and `busy_timeout=30000`. Databases created before this round do not get the new constraints (there are no migrations yet); delete the dev `aura.db`.
+
+**Request limits.** ASGI middleware (`app/middleware.py`) answers 413 `{code:"invalid", message:"Upload too large."}` when `Content-Length`, or the bytes actually received, exceed `MAX_REQUEST_BYTES` (200 MB) or, for `application/json`, 64 KB. The upload route refuses more than 30 file parts per request while parsing. Ask `question` is capped at 2000 characters and written `text` at 10000 (400 `invalid`). Subject `name` is at most 120 characters, `examType` 40, `examDate` must be an ISO date or timestamp; file names are cut to 300 characters in the database and 120 in the stored path. A catch-all middleware sits inside CORS so even a 500 carries CORS headers.
+
+**Single process.** The worker pool, rebuild locks and the question top-up cache are per process. Run one uvicorn worker; multi-process needs an external queue and database locks first.

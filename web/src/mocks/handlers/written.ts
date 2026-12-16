@@ -22,6 +22,14 @@ export const writtenHandlers = [
     return HttpResponse.json(body, { status: 201 });
   })),
 
+  http.get('*/api/written/:id', withUser((c) => {
+    const ws = c.state.writtenSessions.find((w) => w.id === c.params.id) as StoredWritten | undefined;
+    const item = ws && c.state.written.find((w) => w.id === ws.itemId);
+    if (!ws || !item) return notFound();
+    const body: WrittenQuestion = { id: ws.id, topicId: ws.topicId, level: item.level, prompt: item.prompt, hint: item.hint, result: ws.result ?? null };
+    return HttpResponse.json(body);
+  })),
+
   http.post('*/api/written/:id/answer', withUser(async (c) => {
     const ws = c.state.writtenSessions.find((w) => w.id === c.params.id) as StoredWritten | undefined;
     if (!ws) return notFound();

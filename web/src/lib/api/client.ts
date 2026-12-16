@@ -103,6 +103,7 @@ export const api = {
     (await request<QuizSession | undefined>(`/topics/${topicId}/quizzes/active`)) ?? null,
 
   startWritten: (topicId: string) => post<WrittenQuestion>(`/topics/${topicId}/written`),
+  getWritten: (writtenId: string) => get<WrittenQuestion>(`/written/${writtenId}`),
   submitWritten: (writtenId: string, text: string) => post<WrittenResult>(`/written/${writtenId}/answer`, { text }),
 
   remediation: (topicId: string) => get<Remediation>(`/topics/${topicId}/remediation`),

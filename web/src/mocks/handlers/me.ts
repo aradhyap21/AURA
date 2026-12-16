@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { LIMITS } from '@/lib/learning/limits';
 import type { Usage } from '@/lib/api/types';
+import { resetState } from '../db';
 import { now, withUser } from './context';
 
 export const meHandlers = [
@@ -12,5 +13,10 @@ export const meHandlers = [
       limits: LIMITS,
     };
     return HttpResponse.json(usage);
+  })),
+
+  http.delete('*/api/me', withUser((c) => {
+    resetState(c.userId);
+    return new HttpResponse(null, { status: 204 });
   })),
 ];

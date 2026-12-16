@@ -1,0 +1,40 @@
+import { http, HttpResponse } from 'msw';
+import type { WrittenQuestion, WrittenResult } from '@/lib/api/types';
+import { applyWrittenScore, initialProgress } from '@/lib/learning/rules';
+import { markWritten } from '../quiz';
+import { errorResponse, notFound, withUser } from './context';
+
+type StoredWritten = { id: string; topicId: string; itemId: string; result?: WrittenResult };
+
+export const writtenHandlers = [
+  http.post('*/api/topics/:id/written', withUser((c) => {
+    const topic = c.state.topics.find((t) => t.id === c.params.id);
+    if (!topic) return notFound();
+    const progress = c.state.progress[topic.id] ?? initialProgress();
+    if (progress.level < 5) return errorResponse(409, 'invalid', 'Reach the Evaluate level first. Written questions unlock there.');
+    const bank = c.state.written.filter((w) => w.topicId === topic.id);
+    const item = bank.find((w) => w.level === progress.level) ?? bank[0];
+    if (!item) return notFound();
+    const id = `wr_${c.state.writtenSessions.length + 1}_${Math.random().toString(36).slice(2, 8)}`;
+    c.state.writtenSessions.push({ id, topicId: topic.id, itemId: item.id });
+    c.save();
+    const body: WrittenQuestion = { id, topicId: topic.id, level: item.level, prompt: item.prompt, hint: item.hint };
+    return HttpResponse.json(body, { status: 201 });
+  })),
+
+  http.post('*/api/written/:id/answer', withUser(async (c) => {
+    const ws = c.state.writtenSessions.find((w) => w.id === c.params.id) as StoredWritten | undefined;
+    if (!ws) return notFound();
+    if (ws.result) return HttpResponse.json(ws.result); // idempotent: a repeat submit changes nothing
+    const b = (await c.request.json().catch(() => ({}))) as { text?: unknown };
+    const text = typeof b.text === 'string' ? b.text : '';
+    const item = c.state.written.find((w) => w.id === ws.itemId);
+    if (!item) return notFound();
+    const { score, feedback } = markWritten(text, item.modelAnswerKeywords);
+    const progress = applyWrittenScore(c.state.progress[ws.topicId] ?? initialProgress(), score);
+    c.state.progress[ws.topicId] = progress;
+    ws.result = { score, passed: score >= 0.7, feedback, progress };
+    c.save();
+    return HttpResponse.json(ws.result);
+  })),
+];

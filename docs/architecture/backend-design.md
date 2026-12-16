@@ -106,12 +106,12 @@ Identical semantics to the mock ([plan tasks 5 and 6](../superpowers/plans/2026-
 - **Rules** in `services/learning/rules.py` are a faithful port of `rules.ts` with the same test cases: `apply_mcq_answer` (two correct and confident up, two wrong down, confidence >= 4 and wrong is a misconception, resolved by a later confident correct answer), `apply_written_score` (>= 0.7 passes; level 5 to 6, level 6 complete), `placement_level`, `topic_status`.
 - **Quiz mode**: `total=10`; current question drawn at `min(level, 4)`; finishes after 10 answers or when level reaches 5; `writtenAvailable = level >= 5 and not complete`.
 - **Placement mode**: `total=4`, question i at level i+1; answers do not call `apply_mcq_answer`; on finish progress becomes `{level: placement_level(results), answered: 4, unresolvedMisconception: any misconception}`.
-- **Idempotent answers**: a second submit for a `questionId` already answered returns the stored result unchanged; submitting a question that is not current returns 400 `invalid`.
-- **One active quiz per topic**: starting returns the existing unfinished session; `GET /topics/{id}/quizzes/active` returns it or 204.
-- **Written**: `POST /topics/{id}/written` returns 409 `invalid` unless level >= 5. Marking: keyword coverage, +0.1 for >= 60 words (cap 1), under 15 words scores 0 with the "Write a few more lines" feedback. With a NIM provider the AI mark is used; the heuristic mark is the fallback.
+- **Answers (R6)**: a submit is a replay, and returns the stored result unchanged, only when its `questionId` was answered earlier and is not the current question; results are stored per answer (`quiz_answers.result_json`). Questions can repeat inside a session once the level's pool is used up, so `quiz_answers` has no unique key. A question that is neither current nor answered earlier returns 400 `invalid`. Selection prefers unseen questions, then cycles; with fewer than 3 unseen at a level `top_up_pool` asks the provider for more (attempted once per bank size).
+- **One active quiz per topic (R9)**: starting returns the existing unfinished session of the same mode (200), 409 `invalid` for a different mode, 201 for a new one; `GET /topics/{id}/quizzes/active` returns it or 204.
+- **Written**: `POST /topics/{id}/written` (201; also `GET /written/{id}` for reloads) returns 409 `invalid` unless level >= 5. Marking goes through `provider.mark_written(prompt, text, reference, keywords)`. The heuristic provider matches the frontend mock: keyword hits / total (case-insensitive substring), +0.1 for >= 60 words (cap 1), under 15 words scores 0 with the "Write a few more lines" feedback. With a NIM provider the AI mark is used; the heuristic mark is the fallback.
 - **Plan**: `build_plan` port; `POST` replaces any earlier plan; `PATCH` requires step ids and `order` to match exactly (else 400).
-- **Ask**: daily limit 50 per user per UTC date, 429 `limit_reached` beyond; streams chunks, header `X-Aura-Source` = `document` or `general` (`strict` is always `document`; non-strict is `general` when the question has no overlap with the topic).
-- **Remediation**: severity from progress (misconception or level 1 is `critical`, level 2 `weak`, else `moderate`), `requizLevel` is the current level, `misconception` is the question text of the latest misconception answer when unresolved.
+- **Ask**: daily limit 50 per user per UTC date, 429 `limit_reached` beyond; streams chunks, header `X-Aura-Source` = `document` or `general` (`strict` is always `document`; non-strict is `general` when retrieval finds no overlap with the topic). The ask is counted with one conditional `UPDATE` before streaming. `app/clock.py` supplies the UTC day so tests can cross midnight.
+- **Remediation**: seed topics keep their stored text (`topics.remediation_json`). A topic without one gets a template using the thresholds of `research/pipeline_v1/remediation_service.py` (mastery = (level-1)/5; critical if mastery < 0.4 or an unresolved misconception, weak if < 0.65, else moderate; steps from that file). `requizLevel` is the current level, `misconception` is the question text of the latest misconception answer when unresolved.
 - **Limits** from `services/learning/limits.py` (same values and friendly messages).
 - **Partial upload**: 207 when any file was rejected, 201 otherwise.
 
@@ -121,8 +121,15 @@ Every error body is `{"code": ..., "message": ..., "detail": ...?}` with `code` 
 
 ## 10. Deletion
 
-`DELETE /api/me` removes all the user's rows and the whole `/{user}` storage directory, then returns 204. Deleting a subject cascades to files (rows and disk), topics, quizzes and plans.
+`DELETE /api/me` removes all the user's rows (FK cascade from `users`) and the whole `/{user}` storage directory, then returns 204. Deleting a subject cascades to files (rows and disk), topics, quizzes and plans.
 
 ## 11. Testing
 
 `backend/tests/` with pytest and FastAPI `TestClient` on an in-memory SQLite database, `AI_PROVIDER=heuristic`, and the worker run synchronously (a `WORKERS=0` test mode executes inline). Learning rules carry the same cases as the TS tests; handler tests mirror the mock's tests (limits, idempotency, 207, 429, deletion).
+
+## 12. Deviations (B3)
+
+- `quiz_answers` gained `position` and lost its `(session_id, question_id)` unique constraint (R6 cycling); `written_sessions` gained `progress_json` so a repeat submit returns the same result.
+- `GET /written/{id}` was added so the written page survives a reload.
+- `QuizSession.progress` in a response is the topic's live progress; the copy inside a stored `AnswerResult` is the snapshot from that answer.
+- Two simultaneous first submits of the same current question are not locked against each other (single-user app, SQLite serialises writes); a Postgres deployment should add `SELECT ... FOR UPDATE` on the session row.

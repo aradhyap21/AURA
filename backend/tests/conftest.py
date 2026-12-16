@@ -41,5 +41,5 @@ def docx_bytes(paragraphs: list[tuple[str, str]]) -> bytes:
 def upload(client, subject_id, files: list[tuple[str, bytes, str]], user="alice"):
     """files: [(name, data, role)]"""
     parts = [("file", (n, io.BytesIO(d), "application/octet-stream")) for n, d, _ in files]
-    data = [("role", r) for _, _, r in files]
+    data = {"role": [r for _, _, r in files]}
     return client.post(f"/api/subjects/{subject_id}/files", files=parts, data=data, headers=hdr(user))

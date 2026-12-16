@@ -50,6 +50,12 @@ def _swap(sentence: str, term: str, other: str) -> str:
     return re.sub(rf"(?i)\b{re.escape(term)}\b", other, sentence, count=1)
 
 
+def _swap_pool(terms: Terms, term: str, sentence: str) -> list[str]:
+    ok = lambda t: t != term and stem(t) != stem(term) and not _find_form(sentence, t)  # noqa: E731
+    first = [t for t in terms.ranked if ok(t)]
+    return first + [t for t in terms.counts if t not in first and ok(t)]
+
+
 class HeuristicProvider:
     name = "heuristic"
 
@@ -129,7 +135,7 @@ class HeuristicProvider:
                 q = self._mk(f"Complete the statement from your material: {_blank(s, term)}", opts, s,
                              f"The material says: \u201c{s}\u201d")
             elif level == 2:
-                others = [t for t in terms.ranked if t != term and stem(t) != stem(term) and not _find_form(s, t)]
+                others = _swap_pool(terms, term, s)
                 rng.shuffle(others)
                 if len(others) < 3:
                     continue
@@ -150,7 +156,7 @@ class HeuristicProvider:
                     if len(true_s) >= 3:
                         break
                     true_s.append(f"The material discusses {terms.display(pad)}.")
-                others = [t for t in terms.ranked if t != term and stem(t) != stem(term) and not _find_form(s, t)]
+                others = _swap_pool(terms, term, s)
                 if not others:
                     continue
                 bad = _swap(s, term, terms.display(others[rng.randrange(len(others))]))

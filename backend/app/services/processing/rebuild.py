@@ -125,7 +125,7 @@ def rebuild_subject(db: Session, subject: Subject, provider: AIProvider, storage
             db.add(unit)
             db.flush()
             for item in items:
-                i = match_topic(item, [(a, {k for k in kws}) for a, kws in vkw], min_overlap=1)
+                i = match_topic(item, [(a, {k for k in kws}) for a, kws in vkw], min_overlap=1, min_ratio=0.5)
                 if i is not None:
                     if visible[i].unit_id is None:
                         visible[i].unit_id = unit.id

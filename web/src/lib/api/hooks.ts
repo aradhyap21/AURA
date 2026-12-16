@@ -7,18 +7,19 @@ import type { Confidence } from "@/lib/learning/rules";
 
 export const useUsage = () => useQuery({ queryKey: ["usage"], queryFn: api.usage });
 export const useSubjects = () => useQuery({ queryKey: ["subjects"], queryFn: api.listSubjects });
-export const useSubject = (id: string) => useQuery({ queryKey: ["subject", id], queryFn: () => api.getSubject(id) });
+export const useSubject = (id: string) => useQuery({ queryKey: ["subject", id], queryFn: () => api.getSubject(id), enabled: !!id });
 export const useFiles = (id: string) =>
   useQuery({
     queryKey: ["files", id],
     queryFn: () => api.listFiles(id),
+    enabled: !!id,
     refetchInterval: (q) => (q.state.data?.some((f) => f.stage !== "done" && f.stage !== "failed") ? 2000 : false),
   });
-export const useTopics = (id: string) => useQuery({ queryKey: ["topics", id], queryFn: () => api.listTopics(id) });
+export const useTopics = (id: string) => useQuery({ queryKey: ["topics", id], queryFn: () => api.listTopics(id), enabled: !!id });
 export const useTopic = (id: string) => useQuery({ queryKey: ["topic", id], queryFn: () => api.getTopic(id) });
 export const useSource = (id: string) => useQuery({ queryKey: ["source", id], queryFn: () => api.getSource(id) });
 export const useQuiz = (id: string) => useQuery({ queryKey: ["quiz", id], queryFn: () => api.getQuiz(id) });
-export const usePlan = (subjectId: string) => useQuery({ queryKey: ["plan", subjectId], queryFn: () => api.getPlan(subjectId) });
+export const usePlan = (subjectId: string) => useQuery({ queryKey: ["plan", subjectId], queryFn: () => api.getPlan(subjectId), enabled: !!subjectId });
 export const useRemediation = (id: string) => useQuery({ queryKey: ["remediation", id], queryFn: () => api.remediation(id) });
 
 function useInvalidating<V, R>(fn: (v: V) => Promise<R>, keys: (v: V, r: R) => QueryKey[]) {

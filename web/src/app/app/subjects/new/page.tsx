@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/brand/AppHeader";
 import { UsageMeter } from "@/components/common/UsageMeter";
 import { DropZone } from "@/components/upload/DropZone";
@@ -18,7 +17,6 @@ import { useCreateSubject, useFiles, useTopics } from "@/lib/api/hooks";
 import { LIMITS } from "@/lib/learning/limits";
 
 export default function NewSubjectPage() {
-  const router = useRouter();
   const [name, setName] = useState("");
   const [examDate, setExamDate] = useState("");
   const [examType, setExamType] = useState("");

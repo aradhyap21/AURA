@@ -1,7 +1,7 @@
 """SQLAlchemy models. See docs/architecture/data-model.md.
 
 Extra columns beyond the data model (see backend/README.md): files.chunks_json, topics.origin,
-topics.content_hash, topics.how_its_asked, topics.remediation_json, definitions.order.
+topics.content_hash, topics.how_its_asked, topics.source_text, topics.remediation_json, definitions.order.
 """
 from __future__ import annotations
 
@@ -100,6 +100,7 @@ class Topic(Base):
     origin: Mapped[str] = mapped_column(String(10), default="processed")  # processed | seed
     content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     how_its_asked: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_text: Mapped[str] = mapped_column(Text, default="")  # topic material used for AI generation and Ask
     remediation_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     notes = CASC("NotePoint", order_by="NotePoint.order")

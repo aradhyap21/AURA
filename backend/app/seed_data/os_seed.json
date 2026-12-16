@@ -1,0 +1,4847 @@
+{
+"topics": [
+{
+"slug": "os_structure",
+"title": "OS Structure & System Calls",
+"priority": "low",
+"unit": 1,
+"fileCount": 2,
+"progress": {
+"level": 3,
+"answered": 6,
+"streakCorrect": 1
+},
+"notes": [
+[
+"An <b>operating system</b> manages hardware for programs and gives them a simple interface to it: process, memory, file and device management.",
+"L1s4"
+],
+[
+"The CPU has at least two modes. <b>Kernel (privileged) mode</b> can run every instruction; <b>user mode</b> cannot touch hardware directly.",
+"L1s4"
+],
+[
+"A <b>system call</b> is how a user program asks the kernel for a service. It runs a <b>trap</b> that switches the CPU to kernel mode and back on return.",
+"L1s4"
+],
+[
+"<b>Monolithic</b> kernels put all services in kernel space (fast, large). <b>Microkernels</b> keep only the basics there and run the rest as user processes (safer, slower IPC).",
+"L1s9"
+],
+[
+"System calls fall into process control, file management, device management, information maintenance and communication. Examples: <i>fork, exec, open, read, write</i>.",
+"L1s9"
+]
+],
+"defs": [
+[
+"System call",
+"A controlled entry point that lets a user-mode program request a kernel service by trapping into kernel mode.",
+"L1s4"
+],
+[
+"Dual-mode operation",
+"Hardware support (a mode bit) that separates user mode from kernel mode so user programs cannot execute privileged instructions.",
+"L1s4"
+]
+],
+"mcq": [
+[
+1,
+"Which CPU mode can execute privileged instructions?",
+[
+"User mode",
+"Kernel mode",
+"Guest mode",
+"Safe mode"
+],
+1,
+"Privileged instructions (I/O, changing the mode bit, memory-management registers) run only in kernel mode.",
+"L1s4"
+],
+[
+1,
+"What is the interface between a user program and the OS kernel called?",
+[
+"Device driver",
+"Shell script",
+"System call interface",
+"Linker"
+],
+2,
+"Programs request kernel services through system calls.",
+"L1s4"
+],
+[
+1,
+"Which of these is a system call for process creation in UNIX?",
+[
+"fork()",
+"printf()",
+"malloc()",
+"strlen()"
+],
+0,
+"fork() creates a new process. printf, malloc and strlen are library functions.",
+"L1s9"
+],
+[
+2,
+"Why is a mode bit needed in hardware?",
+[
+"To make the CPU run faster",
+"To stop user programs from executing privileged instructions",
+"To let the kernel skip memory protection",
+"To store the current process ID"
+],
+1,
+"The mode bit lets hardware refuse privileged instructions when it is set to user mode, which protects the OS from user programs.",
+"L1s4"
+],
+[
+2,
+"What does a trap do when a program makes a system call?",
+[
+"Terminates the program",
+"Switches the CPU to kernel mode and jumps to the kernel handler",
+"Copies the program to disk",
+"Disables all interrupts forever"
+],
+1,
+"The trap is a software interrupt: it sets kernel mode and transfers control to a known kernel routine, which returns to user mode afterwards.",
+"L1s4"
+],
+[
+2,
+"Why do microkernels usually have slower service calls than monolithic kernels?",
+[
+"They have no system calls",
+"Services run in user space, so requests need message passing between processes",
+"They run only in user mode",
+"They cannot use interrupts"
+],
+1,
+"In a microkernel, services such as file systems are separate processes, so each request becomes IPC and extra context switches.",
+"L1s9"
+],
+[
+3,
+"A program calls read() on a file. In which order do the events happen?",
+[
+"Kernel runs the read, trap into kernel mode, return to user mode",
+"Trap into kernel mode, kernel runs the read, return to user mode",
+"Return to user mode, trap, kernel runs the read",
+"Kernel runs the read, return to user mode, trap"
+],
+1,
+"The trap comes first, the kernel does the work in kernel mode, then the CPU returns to user mode with the result.",
+"L1s4"
+],
+[
+3,
+"A user program tries to execute an instruction that disables interrupts. What happens?",
+[
+"It runs normally",
+"The hardware raises an exception and the OS typically terminates the process",
+"The CPU switches to kernel mode silently",
+"The instruction is queued for later"
+],
+1,
+"Disabling interrupts is privileged. In user mode it causes a trap to the OS, which normally kills the process.",
+"L1s4"
+],
+[
+3,
+"Which of the following would you implement as a system call rather than as a plain library function?",
+[
+"Computing the square root",
+"Sorting an array",
+"Writing bytes to a file on disk",
+"Converting a string to upper case"
+],
+2,
+"Only the file write needs privileged access to the file system and device, so it goes through the kernel.",
+"L1s9"
+],
+[
+4,
+"A designer wants maximum security and is willing to lose some speed. Which kernel structure fits best, and why?",
+[
+"Monolithic, because all code runs fast",
+"Microkernel, because less code runs in privileged mode",
+"Monolithic, because there is no IPC",
+"Microkernel, because it has no user processes"
+],
+1,
+"A smaller trusted kernel means a smaller attack surface. A bug in a user-space service does not take down the kernel.",
+"L1s9"
+],
+[
+4,
+"Library function fopen() and system call open() both exist. What is the key difference in cost?",
+[
+"fopen() always traps into the kernel, open() never does",
+"open() always traps; fopen() may buffer in user space and traps only when needed",
+"They are identical",
+"open() works only for text files"
+],
+1,
+"Library calls can buffer in user space and avoid a mode switch for every operation. A system call always crosses into the kernel.",
+"L1s9"
+],
+[
+4,
+"Which statement about dual-mode operation is correct?",
+[
+"It lets user programs choose their own mode",
+"It makes system calls unnecessary",
+"Without it, any program could overwrite the OS",
+"It applies only to multicore CPUs"
+],
+2,
+"Without separate modes there is no hardware protection, so a buggy or malicious program could change kernel memory or devices.",
+"L1s4"
+]
+],
+"written": [
+[
+5,
+"A start-up proposes running its whole file system as a user-space process on a microkernel. Evaluate this choice against a monolithic design.",
+"Name one benefit and one cost, then give a verdict.",
+[
+"microkernel",
+"message passing",
+"user space",
+"fault isolation",
+"performance"
+]
+],
+[
+6,
+"Design the sequence of steps (user and kernel) for a program that reads 100 bytes from a file, labelling every mode switch.",
+"Start with the library call and end with the program resuming.",
+[
+"system call",
+"trap",
+"kernel mode",
+"return to user mode",
+"file system"
+]
+]
+],
+"remediation": {
+"severity": "moderate",
+"explanation": "You can follow system calls but mix up where privileged work happens. Rebuild the picture: user mode asks, the trap changes the mode, the kernel does the work.",
+"misconception": null,
+"requizLevel": 3,
+"steps": [
+[
+"Redraw the layers",
+"Sketch applications, system-call interface, kernel and hardware, and mark which parts run in kernel mode."
+],
+[
+"Trace one call",
+"Walk read() from library call to return, naming each mode switch."
+]
+]
+}
+},
+{
+"slug": "processes",
+"title": "Processes & the Process Control Block",
+"priority": "medium",
+"unit": 1,
+"fileCount": 3,
+"progress": {
+"level": 4,
+"answered": 9,
+"streakCorrect": 1
+},
+"notes": [
+[
+"A <b>process</b> is a program in execution: code (text), data, heap, stack and the CPU state. A program on disk is passive; a process is active.",
+"L1s12"
+],
+[
+"Process states: <b>new, ready, running, waiting, terminated</b>. Only as many processes as there are CPUs can be running at once.",
+"L1s12"
+],
+[
+"The <b>PCB</b> stores the process ID, state, program counter, CPU registers, scheduling info, memory-management info and open files.",
+"L1s15"
+],
+[
+"A <b>context switch</b> saves the state of the running process into its PCB and loads another's. It is pure overhead: no useful work happens during it.",
+"L1s15"
+],
+[
+"<b>fork()</b> creates a child that is a copy of the parent; <b>exec()</b> replaces the child's memory with a new program; <b>wait()</b> lets the parent collect the child's exit status.",
+"L1s12"
+]
+],
+"defs": [
+[
+"Process control block (PCB)",
+"The kernel data structure that holds everything the OS needs to manage and resume a process: PID, state, registers, memory info, open files.",
+"L1s15"
+],
+[
+"Context switch",
+"Saving the state of the current process and restoring the state of another so the CPU can switch between them.",
+"L1s15"
+]
+],
+"mcq": [
+[
+1,
+"Which structure stores a process's saved CPU registers and state?",
+[
+"Page table",
+"Process control block",
+"File table",
+"Interrupt vector"
+],
+1,
+"The PCB holds the saved program counter and registers while the process is not running.",
+"L1s15"
+],
+[
+1,
+"Which of these is NOT a standard process state?",
+[
+"Ready",
+"Running",
+"Waiting",
+"Compiling"
+],
+3,
+"The standard states are new, ready, running, waiting and terminated.",
+"L1s12"
+],
+[
+1,
+"What does fork() return to the child process?",
+[
+"The parent's PID",
+"The child's PID",
+"0",
+"-1"
+],
+2,
+"fork() returns 0 in the child, the child's PID in the parent, and -1 on error.",
+"L1s12"
+],
+[
+2,
+"Why is a context switch considered overhead?",
+[
+"It deletes the process",
+"The CPU does no useful work for any process while it happens",
+"It always writes to disk",
+"It makes processes terminate"
+],
+1,
+"During the switch the kernel only saves and loads state. Frequent switching therefore wastes CPU time.",
+"L1s15"
+],
+[
+2,
+"A running process issues a disk read. Which state transition occurs?",
+[
+"Running to ready",
+"Running to waiting",
+"Running to terminated",
+"Ready to running"
+],
+1,
+"It cannot continue until the I/O completes, so it moves to waiting. A timer interrupt would cause running to ready instead.",
+"L1s12"
+],
+[
+2,
+"What is the difference between fork() and exec()?",
+[
+"fork() loads a new program; exec() copies a process",
+"fork() copies the process; exec() replaces its program",
+"They are the same",
+"fork() kills the parent; exec() kills the child"
+],
+1,
+"fork() duplicates the calling process. exec() overwrites the current process image with a new program.",
+"L1s12"
+],
+[
+3,
+"How many processes exist after this runs: fork(); fork(); in one initial process?",
+[
+"2",
+"3",
+"4",
+"8"
+],
+2,
+"Each fork doubles the number of processes: 1, then 2, then 4.",
+"L1s12"
+],
+[
+3,
+"A system has 1 CPU and 5 processes that are all ready. How many can be in the running state?",
+[
+"0",
+"1",
+"4",
+"5"
+],
+1,
+"One CPU can run one process at a time. The other four stay ready.",
+"L1s12"
+],
+[
+3,
+"A context switch takes 2 ms and happens every 18 ms of useful work. What fraction of CPU time is overhead?",
+[
+"10%",
+"11.1%",
+"12.5%",
+"20%"
+],
+0,
+"Overhead is 2 / (18 + 2) = 10% of each cycle.",
+"L1s15"
+],
+[
+4,
+"After fork(), the child calls exec() immediately. Why is this pattern common?",
+[
+"The child keeps the parent's code, so exec() is needed to add data",
+"The child gets a copy of the parent but wants to run a different program",
+"exec() is the only way to create a process",
+"The parent cannot run after fork()"
+],
+1,
+"fork() makes a copy; exec() then replaces the copy with the program to be run. This is how a shell starts commands.",
+"L1s12"
+],
+[
+4,
+"A parent never calls wait() and the child exits. What is the child called?",
+[
+"Orphan",
+"Zombie",
+"Daemon",
+"Thread"
+],
+1,
+"A terminated process whose parent has not collected its exit status stays in the process table as a zombie. An orphan is a child whose parent has died.",
+"L1s12"
+],
+[
+4,
+"Which design reduces total context-switch overhead the most?",
+[
+"Switching on every instruction",
+"Using a longer time slice, within response-time limits",
+"Adding more processes",
+"Removing the PCB"
+],
+1,
+"Fewer switches mean less overhead, but a longer slice hurts response time, so the choice is a trade-off.",
+"L1s15"
+]
+],
+"written": [
+[
+5,
+"Evaluate the claim: \"More processes always means better CPU utilisation.\" Give one situation where it is true and one where it is not.",
+"Think about I/O waits and about context-switch cost.",
+[
+"utilisation",
+"I/O wait",
+"context switch",
+"overhead",
+"memory"
+]
+],
+[
+6,
+"Write the steps a shell performs to run the command \"ls\", using fork, exec and wait, and say what each process does.",
+"Name the parent and the child separately.",
+[
+"fork",
+"exec",
+"wait",
+"child",
+"parent"
+]
+]
+],
+"remediation": {
+"severity": "moderate",
+"explanation": "Revisit how a PCB lets the OS stop and resume a process, then practise fork/exec/wait tracing.",
+"misconception": null,
+"requizLevel": 2,
+"steps": [
+[
+"Memorise the state diagram",
+"Draw the five states and label every arrow with its cause."
+],
+[
+"Trace forks",
+"Count processes for three small fork() programs."
+]
+]
+}
+},
+{
+"slug": "threads",
+"title": "Threads & Multithreading Models",
+"priority": "medium",
+"unit": 1,
+"fileCount": 2,
+"notes": [
+[
+"A <b>thread</b> is a unit of CPU execution inside a process. Threads share code, data and open files but each has its own <b>stack, registers and program counter</b>.",
+"L2s7"
+],
+[
+"Benefits: <b>responsiveness</b>, cheap <b>resource sharing</b>, lower creation and switch cost than processes, and use of multicore CPUs.",
+"L2s7"
+],
+[
+"<b>Many-to-one</b>: many user threads on one kernel thread. One blocking call blocks all, and there is no parallelism.",
+"L2s7"
+],
+[
+"<b>One-to-one</b>: each user thread has a kernel thread. True parallelism, but creating many threads is costly (Linux, Windows).",
+"L2s7"
+],
+[
+"<b>Many-to-many</b> multiplexes user threads over a smaller or equal number of kernel threads, getting parallelism without one kernel thread per user thread.",
+"L2s12"
+]
+],
+"defs": [
+[
+"Thread",
+"A lightweight unit of execution with its own stack, registers and program counter that shares its process's code, data and files.",
+"L2s7"
+],
+[
+"Multithreading model",
+"The mapping between user-level threads and kernel threads: many-to-one, one-to-one or many-to-many.",
+"L2s7"
+]
+],
+"mcq": [
+[
+1,
+"Which resource is NOT shared between threads of the same process?",
+[
+"Code",
+"Global data",
+"Open files",
+"Stack"
+],
+3,
+"Each thread has its own stack so it can have its own function calls and local variables.",
+"L2s7"
+],
+[
+1,
+"Which thread model maps each user thread to one kernel thread?",
+[
+"Many-to-one",
+"One-to-one",
+"Many-to-many",
+"One-to-none"
+],
+1,
+"One-to-one gives every user thread its own kernel thread.",
+"L2s7"
+],
+[
+1,
+"Threads are often called what kind of process?",
+[
+"Heavyweight",
+"Lightweight",
+"Zombie",
+"Parent"
+],
+1,
+"Creating and switching threads is cheaper than for processes, so they are called lightweight processes.",
+"L2s7"
+],
+[
+2,
+"Why is thread creation cheaper than process creation?",
+[
+"Threads do not run",
+"Threads share the process's address space, so no new memory space is built",
+"Threads have no stack",
+"Threads run only in kernel mode"
+],
+1,
+"A new process needs its own address space and tables. A thread reuses the existing ones.",
+"L2s7"
+],
+[
+2,
+"Why can one blocking system call stop all threads in the many-to-one model?",
+[
+"Threads share one stack",
+"The kernel sees only one thread, so it blocks the whole process",
+"User threads cannot be scheduled",
+"The call kills the process"
+],
+1,
+"The kernel schedules only the single kernel thread. When it blocks, every user thread mapped to it is blocked as well.",
+"L2s7"
+],
+[
+2,
+"Why can multithreading improve responsiveness of a GUI program?",
+[
+"It removes the need for an event loop",
+"A long task can run in one thread while another keeps the interface alive",
+"It makes the CPU faster",
+"It removes system calls"
+],
+1,
+"While a background thread works, the interface thread continues handling user input.",
+"L2s7"
+],
+[
+3,
+"A process has 4 threads and one fails with a stack overflow. What is the most likely effect on the other threads?",
+[
+"None, as stacks are private",
+"They may crash too, since the fault can corrupt or kill the whole process",
+"They gain more stack",
+"They become processes"
+],
+1,
+"Threads share an address space, so a serious fault in one can take down the whole process.",
+"L2s7"
+],
+[
+3,
+"Which model lets a 4-core machine run 4 threads of one process truly in parallel?",
+[
+"Many-to-one",
+"One-to-one",
+"Neither can",
+"Only user-level threads"
+],
+1,
+"Parallel execution needs multiple kernel threads. One-to-one (or many-to-many) provides them.",
+"L2s7"
+],
+[
+3,
+"Global counter x = 0. Two threads each do x = x + 1 once with no protection. What final values can occur?",
+[
+"Only 2",
+"Only 1",
+"1 or 2",
+"0"
+],
+2,
+"Load, add and store are separate steps, so updates can overlap (a race condition). Both threads may read 0 and write 1.",
+"L2s12"
+],
+[
+4,
+"A server handles 10,000 mostly idle connections. Which design is most sensible?",
+[
+"One process per connection",
+"One kernel thread per connection with large stacks",
+"A small pool of threads with an event or work queue",
+"A single process with no concurrency"
+],
+2,
+"Per-connection processes or heavy threads waste memory. A pool of threads, with queued work, scales better.",
+"L2s12"
+],
+[
+4,
+"Which is a disadvantage of one-to-one compared with many-to-many?",
+[
+"No parallelism",
+"Each user thread needs a kernel thread, which can limit how many you create",
+"One blocking call blocks all",
+"Threads cannot share data"
+],
+1,
+"Kernel threads cost memory and scheduling work, so systems often limit them.",
+"L2s7"
+],
+[
+4,
+"Process P forks, and the parent has 3 threads. Why is it risky to call fork() from a multithreaded process?",
+[
+"fork() cannot be called by a thread",
+"The child may copy only the calling thread, leaving locks held by other threads in an unusable state",
+"fork() creates 3 children",
+"It deletes the other threads in the parent"
+],
+1,
+"In POSIX the child gets only the calling thread. If another thread held a lock, the child may deadlock waiting on it.",
+"L2s12"
+]
+],
+"written": [
+[
+5,
+"A web browser can use one process per tab or one thread per tab. Evaluate both, and recommend one.",
+"Think about crashes, memory and sharing.",
+[
+"isolation",
+"crash",
+"memory",
+"sharing",
+"overhead"
+]
+],
+[
+6,
+"Design how you would use a thread pool to resize 1,000 images on a 4-core machine. Say how many threads and how work is handed out.",
+"Mention a queue and the number of cores.",
+[
+"thread pool",
+"queue",
+"cores",
+"parallel",
+"synchronization"
+]
+]
+],
+"remediation": {
+"severity": "moderate",
+"explanation": "Focus on what threads share and what they keep private, then on how each model affects blocking and parallelism.",
+"misconception": null,
+"requizLevel": 1,
+"steps": [
+[
+"Share or private?",
+"List code, data, heap, stack, registers and files, and mark each as shared or private."
+],
+[
+"Compare the models",
+"Fill a table of blocking behaviour and parallelism for the three models."
+]
+]
+}
+},
+{
+"slug": "ipc",
+"title": "Inter-Process Communication",
+"priority": "low",
+"unit": 1,
+"fileCount": 1,
+"notes": [
+[
+"Cooperating processes need <b>IPC</b>. The two basic models are <b>shared memory</b> and <b>message passing</b>.",
+"L1s22"
+],
+[
+"<b>Shared memory</b> is fast once set up (no kernel per access), but the processes must <b>synchronise</b> access themselves.",
+"L1s22"
+],
+[
+"<b>Message passing</b> uses send and receive. It is easier to get right and works across machines, but each message involves the kernel.",
+"L1s22"
+],
+[
+"Messages may be <b>blocking (synchronous)</b> or <b>non-blocking (asynchronous)</b>. A rendezvous occurs when both send and receive block.",
+"L1s22"
+],
+[
+"<b>Pipes</b> give one-way byte streams between related processes. <b>Sockets</b> extend IPC across a network.",
+"L1s22"
+]
+],
+"defs": [
+[
+"Shared memory",
+"An IPC method where processes map a common memory region and communicate by reading and writing it.",
+"L1s22"
+],
+[
+"Message passing",
+"An IPC method where processes exchange data using send() and receive() operations provided by the kernel.",
+"L1s22"
+]
+],
+"mcq": [
+[
+1,
+"Which two IPC models are standard?",
+[
+"Shared memory and message passing",
+"Paging and segmentation",
+"Polling and DMA",
+"FIFO and LRU"
+],
+0,
+"Shared memory and message passing are the two basic models.",
+"L1s22"
+],
+[
+1,
+"Which IPC mechanism provides a one-way byte stream between related processes?",
+[
+"Pipe",
+"Semaphore",
+"Page table",
+"Signal handler"
+],
+0,
+"An ordinary pipe is unidirectional, usually between a parent and child.",
+"L1s22"
+],
+[
+1,
+"In which IPC model must the user processes handle their own synchronisation?",
+[
+"Message passing",
+"Shared memory",
+"Neither",
+"Both always use the kernel"
+],
+1,
+"The kernel only sets up the shared region. Access must be coordinated by the processes.",
+"L1s22"
+],
+[
+2,
+"Why is shared memory usually faster than message passing?",
+[
+"It uses a faster CPU",
+"After setup, accesses are normal memory operations with no kernel call per exchange",
+"It sends fewer bytes",
+"It skips the page table"
+],
+1,
+"Message passing needs system calls for every send and receive. Shared memory avoids this.",
+"L1s22"
+],
+[
+2,
+"Why is message passing a better fit for processes on different machines?",
+[
+"It needs no network",
+"There is no shared physical memory between machines to map",
+"It is always faster",
+"It does not need an OS"
+],
+1,
+"Machines cannot share one memory region, but they can exchange messages.",
+"L1s22"
+],
+[
+2,
+"What does a blocking receive do when no message is available?",
+[
+"Returns immediately with an error",
+"Waits until a message arrives",
+"Creates a message",
+"Terminates the sender"
+],
+1,
+"Blocking (synchronous) receive waits. A non-blocking receive returns at once.",
+"L1s22"
+],
+[
+3,
+"A parent wants to send one string to its child, one direction only. What is the simplest mechanism?",
+[
+"A pipe",
+"A socket to another country",
+"Shared page tables",
+"A semaphore"
+],
+0,
+"An ordinary pipe created before fork() fits parent-to-child one-way data.",
+"L1s22"
+],
+[
+3,
+"Two processes share memory, and both increment a counter 1000 times with no synchronisation. What is a correct statement about the result?",
+[
+"It is always 2000",
+"It may be less than 2000",
+"It is always 1000",
+"It is always 0"
+],
+1,
+"Unprotected read-modify-write sequences interleave, so updates can be lost.",
+"L1s22"
+],
+[
+3,
+"Which is a good reason to choose a non-blocking send?",
+[
+"The sender must know the message arrived",
+"The sender has other work and should not wait for the receiver",
+"There is only one process",
+"The message is empty"
+],
+1,
+"Non-blocking send lets the sender continue immediately after handing the message to the system.",
+"L1s22"
+],
+[
+4,
+"A system exchanges many tiny messages between two processes on the same machine. Which choice reduces overhead most?",
+[
+"Message passing with a system call each",
+"Shared memory with a lock or semaphore",
+"Network sockets",
+"Writing to a file and reading it"
+],
+1,
+"Shared memory avoids a kernel call per exchange. The cost is the need for explicit synchronisation.",
+"L1s22"
+],
+[
+4,
+"Why does message passing make a design easier to reason about than shared memory?",
+[
+"There is no data",
+"Data is copied, so processes do not accidentally modify each other's memory",
+"Messages are always faster",
+"No kernel is involved"
+],
+1,
+"Each process owns its data and communicates through well-defined messages, which avoids many race conditions.",
+"L1s22"
+],
+[
+4,
+"With rendezvous (blocking send and blocking receive), what is guaranteed when send returns?",
+[
+"Nothing",
+"The receiver has received the message",
+"The message was lost",
+"The receiver terminated"
+],
+1,
+"Both sides wait for each other, so a returning send means the receive has taken the message.",
+"L1s22"
+]
+],
+"written": [
+[
+5,
+"Evaluate shared memory against message passing for a producer and consumer on one machine that exchange a large video frame 60 times a second.",
+"Consider copying costs and synchronisation.",
+[
+"shared memory",
+"copy",
+"synchronization",
+"speed",
+"message passing"
+]
+],
+[
+6,
+"Design a simple protocol using message passing so a client can ask a server for a file and get either the data or an error.",
+"Say what each message contains.",
+[
+"request",
+"reply",
+"error",
+"send",
+"receive"
+]
+]
+],
+"remediation": {
+"severity": "moderate",
+"explanation": "Contrast the two IPC models by cost, safety and where they can be used.",
+"misconception": null,
+"requizLevel": 1,
+"steps": [
+[
+"Two-column table",
+"List speed, synchronisation, networking and ease of use for shared memory and message passing."
+]
+]
+}
+},
+{
+"slug": "cpu_scheduling",
+"title": "CPU Scheduling Algorithms",
+"priority": "high",
+"unit": 2,
+"fileCount": 5,
+"progress": {
+"level": 2,
+"answered": 5,
+"streakCorrect": 0,
+"streakWrong": 0,
+"unresolvedMisconception": true
+},
+"notes": [
+[
+"The scheduler picks <b>which ready process gets the CPU next</b>. Algorithms trade off waiting time, response time and fairness.",
+"L3s4"
+],
+[
+"<b>FCFS</b> is simple but suffers the convoy effect: short jobs get stuck behind a long one.",
+"L3s9"
+],
+[
+"<b>SJF</b> gives the lowest average waiting time, but long jobs can <b>starve</b>.",
+"L3s11"
+],
+[
+"<b>Round Robin</b> uses a fixed time quantum. Too large and it acts like FCFS; too small and it wastes time on context switches.",
+"L3s14"
+],
+[
+"<b>Priority</b> scheduling starves low-priority processes. The fix is <b>aging</b>.",
+"G1p212"
+]
+],
+"defs": [
+[
+"Turnaround time",
+"Completion time − arrival time.",
+"L3s4"
+],
+[
+"Waiting time",
+"Turnaround time − burst time: the time spent in the ready queue.",
+"L3s4"
+]
+],
+"howItsAsked": "\"Draw the Gantt chart for FCFS, SJF and RR (q = 2) and compare average waiting time.\" It's a 10–15-mark numerical, asked in 3 of your 4 past papers.",
+"past": [
+[
+"OS End-sem 2024",
+"2024",
+"Draw the Gantt chart for FCFS, SJF (non-preemptive) and RR (q = 2) for five processes and compare their average waiting time.",
+15
+],
+[
+"OS End-sem 2024",
+"2024",
+"Explain starvation in priority scheduling and how aging solves it.",
+5
+],
+[
+"OS Mid-sem 2024",
+"2024",
+"Compare preemptive and non-preemptive scheduling with one example each.",
+5
+],
+[
+"OS End-sem 2023",
+"2023",
+"Compute average turnaround time using SRTF for four processes with different arrival times.",
+10
+],
+[
+"OS End-sem 2023",
+"2023",
+"What is the convoy effect? Show how it occurs under FCFS.",
+5
+],
+[
+"OS Mid-sem 2023",
+"2023",
+"Discuss how the choice of time quantum affects Round Robin performance.",
+5
+],
+[
+"OS Mid-sem 2023",
+"2023",
+"Describe a multilevel feedback queue and why it favours short interactive jobs.",
+8
+]
+],
+"mcq": [
+[
+1,
+"Which algorithm chooses the process with the smallest next CPU burst?",
+[
+"FCFS",
+"Shortest Job First",
+"Round Robin",
+"Priority scheduling"
+],
+1,
+"SJF picks by the length of the next CPU burst.",
+"L3s11"
+],
+[
+1,
+"In Round Robin, the fixed slice of CPU time each process gets is called the…",
+[
+"Burst",
+"Time quantum",
+"Aging factor",
+"Turnaround"
+],
+1,
+"The time quantum (or time slice) is the maximum CPU time per turn.",
+"L3s14"
+],
+[
+1,
+"The convoy effect is most associated with which scheduler?",
+[
+"FCFS",
+"Round Robin",
+"SRTF",
+"Multilevel feedback queue"
+],
+0,
+"Under FCFS, short processes can queue behind one long CPU-bound process.",
+"L3s9"
+],
+[
+2,
+"Why can Shortest Job First (SJF) cause starvation, while Round Robin cannot?",
+[
+"SJF uses a fixed time quantum that long jobs can never fit into",
+"Short jobs keep arriving and are always chosen first, so a long job may wait forever",
+"Round Robin gives the highest priority to the longest job",
+"SJF is preemptive, so it interrupts long jobs every time slice"
+],
+1,
+"SJF always picks the shortest burst, so a steady stream of short jobs can keep a long one waiting indefinitely. Round Robin gives every process a turn, so no one waits forever.",
+"L3s11"
+],
+[
+2,
+"In Round Robin, what happens when the time quantum is made very large?",
+[
+"It behaves like Shortest Job First",
+"It behaves like First-Come, First-Served (FCFS)",
+"Context switches increase sharply",
+"Starvation becomes possible"
+],
+1,
+"With a huge quantum, every process finishes before its slice ends, so processes simply run in arrival order. That's FCFS. SJF picks by burst length, which Round Robin never looks at.",
+"L3s14"
+],
+[
+2,
+"How does aging solve starvation in priority scheduling?",
+[
+"It lowers the priority of old processes",
+"It gradually raises the priority of processes that have waited a long time",
+"It removes low-priority processes",
+"It makes the quantum infinite"
+],
+1,
+"As a waiting process ages, its priority rises until it is eventually chosen.",
+"G1p212"
+],
+[
+3,
+"P1 (burst 24), P2 (3) and P3 (3) all arrive at time 0 in that order under FCFS. What is the average waiting time?",
+[
+"3 ms",
+"13.5 ms",
+"17 ms",
+"27 ms"
+],
+2,
+"P1 waits 0, P2 waits 24 and P3 waits 27, so (0 + 24 + 27) / 3 = 17 ms.",
+"L3s9"
+],
+[
+3,
+"Round Robin with q = 4: P1 burst 10, P2 burst 3, P3 burst 3, all arriving at 0. What is the average waiting time?",
+[
+"4.33 ms",
+"5.67 ms",
+"6.00 ms",
+"7.00 ms"
+],
+1,
+"Order: P1 (0-4), P2 (4-7), P3 (7-10), P1 (10-16). Waiting: P1 = 6, P2 = 4, P3 = 7, so 17 / 3 = 5.67 ms.",
+"L3s14"
+],
+[
+3,
+"Non-preemptive SJF, all arrive at 0 with bursts P1 = 6, P2 = 8, P3 = 7, P4 = 3. What is the average waiting time?",
+[
+"6.5 ms",
+"7 ms",
+"9 ms",
+"10.25 ms"
+],
+1,
+"Order P4, P1, P3, P2 gives waits 0, 3, 9 and 16. The sum is 28, and 28 / 4 = 7 ms.",
+"L3s11"
+],
+[
+4,
+"RR uses q = 4 ms and a context switch costs 1 ms. The quantum is reduced to 1 ms. For CPU-bound processes, how does the overhead change?",
+[
+"20% to 50%",
+"25% to 50%",
+"20% to 10%",
+"No change"
+],
+0,
+"Overhead = switch / (quantum + switch): 1/5 = 20% before, 1/2 = 50% after. Response improves, throughput suffers.",
+"L3s14"
+],
+[
+4,
+"A server has one very long CPU-bound job and many short interactive jobs. Which change most improves interactive response without starving the long job?",
+[
+"Switch to non-preemptive SJF",
+"Use Round Robin with a moderate quantum",
+"Use FCFS ordered by arrival",
+"Use priority scheduling with fixed priorities"
+],
+1,
+"RR gives short jobs frequent turns and still guarantees the long job progress. Non-preemptive SJF and fixed priorities can starve it, while FCFS creates the convoy effect.",
+"L3s14"
+],
+[
+4,
+"P1 arrives at 0 with burst 8; P2 arrives at 1 with burst 4. Compared with non-preemptive SJF, what does SRTF give here?",
+[
+"Higher average waiting time",
+"Lower average waiting time (2.5 vs 3.5 ms)",
+"The same average waiting time",
+"P2 starves"
+],
+1,
+"SRTF preempts P1 at time 1 for P2. Waits: P1 = 5, P2 = 0, average 2.5 ms. Non-preemptive: P1 = 0, P2 = 7, average 3.5 ms.",
+"L3s11"
+]
+],
+"written": [
+[
+5,
+"A hospital's triage system must never leave a critical patient waiting. Would you choose Priority scheduling or Round Robin? Justify it, including one risk of your choice.",
+"Write it the way you would in the exam. 4–6 lines is enough.",
+[
+"priority",
+"starvation",
+"aging",
+"response time",
+"preemptive",
+"critical"
+]
+],
+[
+6,
+"Design a scheduling policy for a university lab server that runs short interactive sessions and long simulations. State the queues, how a process moves between them and how you prevent starvation.",
+"Think about a multilevel feedback queue.",
+[
+"multilevel feedback",
+"queues",
+"quantum",
+"demotion",
+"aging",
+"interactive"
+]
+]
+],
+"remediation": {
+"severity": "weak",
+"explanation": "You answered confidently, but mixed up how a large quantum changes Round Robin. Rebuild the link between the quantum size and the behaviour before moving up.",
+"misconception": "You treated large-quantum Round Robin as Shortest Job First. Round Robin never looks at burst length. With a very large quantum it runs processes in arrival order, which is FCFS.",
+"requizLevel": 2,
+"steps": [
+[
+"Re-read the Round Robin slide",
+"Open Lecture 3, slide 14 and trace the Gantt chart for q = 4, then for q = 100."
+],
+[
+"Compare the extremes",
+"Write what Round Robin becomes when q is very large and when q is very small."
+],
+[
+"Re-quiz at Understand",
+"Answer a fresh set of Understand questions on scheduling."
+]
+]
+}
+},
+{
+"slug": "semaphores",
+"title": "Process Synchronization & Semaphores",
+"priority": "medium",
+"unit": 2,
+"fileCount": 3,
+"progress": {
+"level": 1,
+"answered": 4,
+"streakWrong": 1
+},
+"notes": [
+[
+"A <b>race condition</b> occurs when the result depends on the order in which processes access shared data. Example: two processes incrementing one counter.",
+"L4s6"
+],
+[
+"The <b>critical-section problem</b> needs <b>mutual exclusion, progress and bounded waiting</b>.",
+"L4s6"
+],
+[
+"A <b>semaphore</b> is an integer accessed only through the atomic operations <b>wait (P)</b> and <b>signal (V)</b>.",
+"L4s8"
+],
+[
+"<b>Binary semaphore</b> (mutex) starts at 1 and gives mutual exclusion. <b>Counting semaphore</b> starts at the number of resources.",
+"L4s8"
+],
+[
+"Wrong order or a missing signal can cause <b>deadlock</b> or lost wake-ups. Busy waiting wastes CPU; blocking semaphores use a wait queue.",
+"L4s8"
+]
+],
+"defs": [
+[
+"Critical section",
+"A segment of code that accesses shared data and must not be executed by more than one process at a time.",
+"L4s6"
+],
+[
+"Semaphore",
+"An integer variable accessed only through the atomic operations wait() and signal(), used for mutual exclusion and synchronisation.",
+"L4s8"
+]
+],
+"past": [
+[
+"OS End-sem 2024",
+"2024",
+"State the three requirements of a solution to the critical-section problem.",
+5
+],
+[
+"OS Mid-sem 2023",
+"2023",
+"Explain wait() and signal() on a semaphore and show how they give mutual exclusion.",
+8
+],
+[
+"OS End-sem 2023",
+"2023",
+"Distinguish binary and counting semaphores with an example of each.",
+5
+]
+],
+"mcq": [
+[
+1,
+"What are the two atomic operations on a semaphore?",
+[
+"push and pop",
+"wait and signal",
+"read and write",
+"fork and join"
+],
+1,
+"wait (P) decrements and may block; signal (V) increments and may wake a waiter.",
+"L4s8"
+],
+[
+1,
+"What initial value does a mutex-style binary semaphore have?",
+[
+"0",
+"1",
+"2",
+"-1"
+],
+1,
+"It starts at 1, so the first wait() succeeds and later ones block until a signal().",
+"L4s8"
+],
+[
+1,
+"Which is NOT a requirement of a critical-section solution?",
+[
+"Mutual exclusion",
+"Progress",
+"Bounded waiting",
+"Maximum CPU speed"
+],
+3,
+"The three requirements are mutual exclusion, progress and bounded waiting.",
+"L4s6"
+],
+[
+2,
+"Why must wait() and signal() execute atomically?",
+[
+"To use less memory",
+"Otherwise two processes could update the semaphore value at the same time and corrupt it",
+"To run in user mode",
+"To make them faster"
+],
+1,
+"They are read-modify-write operations on shared data, so interleaving would be a race condition in the semaphore itself.",
+"L4s8"
+],
+[
+2,
+"What is the advantage of a blocking semaphore over a spinlock when waits are long?",
+[
+"It uses more CPU",
+"Waiting processes sleep, so no CPU time is wasted in busy waiting",
+"It needs no kernel",
+"It avoids all deadlock"
+],
+1,
+"A blocking semaphore puts the waiter on a queue. A spinlock burns CPU cycles while waiting.",
+"L4s8"
+],
+[
+2,
+"What does a counting semaphore with value 3 mean?",
+[
+"3 processes are blocked",
+"3 units of the resource are available",
+"The semaphore has been used 3 times",
+"Mutual exclusion is held"
+],
+1,
+"The value counts available resources. A negative value (in some implementations) counts blocked waiters.",
+"L4s8"
+],
+[
+3,
+"Semaphore S starts at 2. Three processes each call wait(S). What happens?",
+[
+"All three enter",
+"Two enter, the third blocks",
+"One enters, two block",
+"All block"
+],
+1,
+"S goes 2 to 1 to 0. The third wait() sees 0 and blocks.",
+"L4s8"
+],
+[
+3,
+"A resource pool has 5 identical printers. How do you protect it with semaphores?",
+[
+"A binary semaphore initialised to 5",
+"A counting semaphore initialised to 5",
+"A binary semaphore initialised to 0",
+"No semaphore is needed"
+],
+1,
+"A counting semaphore starting at 5 lets up to five processes hold a printer at once.",
+"L4s8"
+],
+[
+3,
+"Two processes need to run S1 then S2 in order: P1 runs S1, P2 runs S2. Which initialisation and use is correct?",
+[
+"sem = 1; P1: wait; P2: signal",
+"sem = 0; P1: S1, signal(sem); P2: wait(sem), S2",
+"sem = 1; both wait",
+"sem = 0; both signal"
+],
+1,
+"P2 blocks on wait(sem) until P1 has finished S1 and signalled.",
+"L4s8"
+],
+[
+4,
+"A program does wait(a); wait(b) in P1 and wait(b); wait(a) in P2. What can happen?",
+[
+"Nothing, since they run in order",
+"Deadlock if each acquires its first semaphore and then waits for the other",
+"Starvation of the OS",
+"A syntax error"
+],
+1,
+"Opposite acquisition orders create a circular wait, so deadlock is possible. A fixed global order prevents it.",
+"L4s8"
+],
+[
+4,
+"A programmer writes signal(mutex) before the critical section and wait(mutex) after it. What is the effect?",
+[
+"Mutual exclusion still holds",
+"Mutual exclusion is violated",
+"Always deadlock",
+"The program is faster and safe"
+],
+1,
+"Signalling first raises the value above 1, so several processes can enter the critical section together.",
+"L4s8"
+],
+[
+4,
+"A process calls wait(mutex) twice in a row, with mutex initially 1, and never signals in between. What happens?",
+[
+"It continues",
+"It blocks itself forever (self-deadlock)",
+"mutex becomes 2",
+"The kernel kills it"
+],
+1,
+"The first wait sets mutex to 0. The second blocks, and only that same process could have signalled.",
+"L4s8"
+]
+],
+"written": [
+[
+5,
+"Evaluate whether a spinlock or a blocking semaphore is better on a single-CPU system. Give a verdict with reasons.",
+"Think about who holds the lock while you spin.",
+[
+"spinlock",
+"blocking",
+"busy waiting",
+"single CPU",
+"context switch"
+]
+],
+[
+6,
+"Write pseudocode that uses semaphores so that a thread waits for 3 workers to finish before it continues. Show the initial values.",
+"One semaphore for completion is enough.",
+[
+"semaphore",
+"initial value",
+"wait",
+"signal",
+"workers"
+]
+]
+],
+"remediation": {
+"severity": "critical",
+"explanation": "You are stuck at Remember on semaphores. Start with what wait and signal do to the value, then trace small examples by hand.",
+"misconception": null,
+"requizLevel": 1,
+"steps": [
+[
+"Learn wait and signal",
+"Write the definitions of wait() and signal() from memory and compare them with Lecture 4, slide 8."
+],
+[
+"Trace three examples",
+"Trace S = 1 with two processes, S = 2 with three, and S = 0 for ordering."
+],
+[
+"Re-quiz at Remember",
+"Answer a fresh set of Remember questions."
+]
+]
+}
+},
+{
+"slug": "classic_sync",
+"title": "Classic Synchronization Problems & Monitors",
+"priority": "high",
+"unit": 2,
+"fileCount": 3,
+"notes": [
+[
+"<b>Producer-consumer (bounded buffer)</b> uses three semaphores: <b>mutex = 1</b>, <b>empty = N</b>, <b>full = 0</b>.",
+"L4s14"
+],
+[
+"<b>Readers-writers</b>: many readers may read at once, but a writer needs exclusive access. A reader-priority solution can starve writers.",
+"L4s14"
+],
+[
+"<b>Dining philosophers</b>: five philosophers and five chopsticks. If all pick up the left chopstick, the system <b>deadlocks</b>.",
+"L4s19"
+],
+[
+"Fixes for dining philosophers: at most <b>four</b> seated, pick up both chopsticks <b>atomically</b>, or use an <b>asymmetric</b> order (odd left first, even right first).",
+"L4s19"
+],
+[
+"A <b>monitor</b> is a language construct where only one process is active inside at a time. <b>Condition variables</b> (<i>wait, signal</i>) let a process wait for a condition inside it.",
+"L4s14"
+]
+],
+"defs": [
+[
+"Bounded buffer",
+"A fixed-size buffer shared by producers and consumers, requiring that producers wait when it is full and consumers wait when it is empty.",
+"L4s14"
+],
+[
+"Monitor",
+"A synchronisation construct that allows only one process at a time to execute its procedures, with condition variables for waiting.",
+"L4s14"
+]
+],
+"howItsAsked": "\"Write the semaphore solution to the producer-consumer problem\" (8 marks) or \"Explain how the dining philosophers problem can deadlock and give two solutions\" (6 marks).",
+"past": [
+[
+"OS End-sem 2024",
+"2024",
+"Write the bounded-buffer solution using semaphores. State the initial values.",
+8
+],
+[
+"OS End-sem 2023",
+"2023",
+"Explain the dining philosophers problem and give two deadlock-free solutions.",
+6
+],
+[
+"OS Mid-sem 2024",
+"2024",
+"Compare the first and second readers-writers problems.",
+5
+]
+],
+"mcq": [
+[
+1,
+"In the bounded-buffer problem, what is the initial value of the semaphore full?",
+[
+"0",
+"1",
+"N",
+"-1"
+],
+0,
+"full counts filled slots. The buffer starts empty, so full = 0 and empty = N.",
+"L4s14"
+],
+[
+1,
+"How many chopsticks does a philosopher need to eat?",
+[
+"1",
+"2",
+"3",
+"5"
+],
+1,
+"One on the left and one on the right.",
+"L4s19"
+],
+[
+1,
+"A monitor allows how many processes to be active inside it at the same time?",
+[
+"Exactly one",
+"Two",
+"As many as there are CPUs",
+"Unlimited"
+],
+0,
+"Monitors give automatic mutual exclusion: one active process at a time.",
+"L4s14"
+],
+[
+2,
+"Why does the producer need the semaphore empty?",
+[
+"To block the producer when the buffer is full",
+"To count consumers",
+"To protect the file system",
+"To order the consumers"
+],
+0,
+"wait(empty) blocks the producer when no empty slot is left. Consumers signal(empty) after removing an item.",
+"L4s14"
+],
+[
+2,
+"Why can a naive dining philosophers solution deadlock?",
+[
+"Each philosopher takes the left chopstick, then waits for the right one, forming a circular wait",
+"The table is too small",
+"Philosophers have equal priority",
+"Chopsticks are non-shareable"
+],
+0,
+"If all five pick up the left chopstick at once, each holds one and waits for another that is held. This is circular wait.",
+"L4s19"
+],
+[
+2,
+"Why do monitors need condition variables?",
+[
+"To make the program faster",
+"To let a process wait inside the monitor for a condition without blocking others forever",
+"To disable mutual exclusion",
+"To create threads"
+],
+1,
+"wait() on a condition variable releases the monitor so another process can enter and later signal.",
+"L4s14"
+],
+[
+3,
+"Bounded buffer, N = 4: the buffer holds 4 items and the producer calls wait(empty). What happens?",
+[
+"It inserts a fifth item",
+"It blocks until a consumer signals empty",
+"It deadlocks permanently",
+"It crashes"
+],
+1,
+"empty is 0 when the buffer is full, so the producer blocks until a consumer frees a slot.",
+"L4s14"
+],
+[
+3,
+"Which seating rule makes the dining philosophers system deadlock-free?",
+[
+"Allow at most 4 philosophers at the table",
+"Allow all 5 to pick up their left chopstick first",
+"Remove one chopstick",
+"Give all of them equal priority"
+],
+0,
+"With at most four seated, at least one can always get both chopsticks, so a circular wait cannot form.",
+"L4s19"
+],
+[
+3,
+"In a reader-priority readers-writers solution, 3 readers are reading and a writer arrives, then more readers keep arriving. What happens to the writer?",
+[
+"It goes first",
+"It may starve",
+"It is cancelled",
+"It reads"
+],
+1,
+"New readers keep entering while others read, so the writer may never get exclusive access.",
+"L4s14"
+],
+[
+4,
+"A producer does wait(mutex); wait(empty) instead of wait(empty); wait(mutex). What can go wrong?",
+[
+"Nothing",
+"Deadlock: the producer may hold mutex while waiting for empty, so consumers cannot enter to free a slot",
+"The buffer overflows",
+"Consumers starve"
+],
+1,
+"Acquiring the mutex before checking the buffer lets a blocked producer hold the lock that consumers need.",
+"L4s14"
+],
+[
+4,
+"Compare asymmetric dining philosophers (odd left-first, even right-first) with allowing at most four seated. Which statement is correct?",
+[
+"Both prevent deadlock by breaking circular wait",
+"Only the asymmetric one prevents deadlock",
+"Neither prevents deadlock",
+"Only the four-seat rule prevents deadlock"
+],
+0,
+"The asymmetric order breaks circular wait in the resource ordering. The four-seat rule ensures one philosopher can always proceed. Both work, but neither on its own prevents starvation.",
+"L4s19"
+],
+[
+4,
+"A monitor's signal() is called while no process is waiting on the condition. What is the effect?",
+[
+"The signal is remembered for later",
+"It is lost, unlike a semaphore signal",
+"The monitor deadlocks",
+"The next process waits"
+],
+1,
+"Condition-variable signals have no memory. A semaphore, by contrast, keeps the count in its value.",
+"L4s14"
+]
+],
+"written": [
+[
+5,
+"Evaluate two solutions to the dining philosophers problem (limit the number seated, asymmetric pickup). Which would you use and why?",
+"Consider deadlock, starvation and simplicity.",
+[
+"deadlock",
+"circular wait",
+"starvation",
+"asymmetric",
+"simplicity"
+]
+],
+[
+6,
+"Write the producer and consumer pseudocode for a bounded buffer of size N using semaphores, with initial values.",
+"Use mutex, empty and full.",
+[
+"mutex",
+"empty",
+"full",
+"wait",
+"signal",
+"buffer"
+]
+]
+],
+"remediation": {
+"severity": "moderate",
+"explanation": "Practise the three classic problems by writing out the semaphores and their initial values.",
+"misconception": null,
+"requizLevel": 2,
+"steps": [
+[
+"Write the bounded-buffer code",
+"From memory, then compare with Lecture 4."
+],
+[
+"Break it",
+"Swap the order of two waits and say what deadlocks."
+]
+]
+}
+},
+{
+"slug": "deadlocks",
+"title": "Deadlocks — Detection & Avoidance",
+"priority": "high",
+"unit": 3,
+"fileCount": 4,
+"progress": {
+"level": 4,
+"answered": 12,
+"streakCorrect": 1
+},
+"notes": [
+[
+"A <b>deadlock</b> needs four conditions at once (Coffman): <b>mutual exclusion, hold and wait, no preemption, circular wait</b>.",
+"L5s6"
+],
+[
+"In a <b>resource allocation graph</b>, a cycle means deadlock if every resource has a single instance. With multiple instances a cycle is necessary but not sufficient.",
+"L5s10"
+],
+[
+"A state is <b>safe</b> if some order (a safe sequence) lets every process finish. A safe state is never deadlocked; an unsafe state <i>may</i> lead to deadlock.",
+"L5s17"
+],
+[
+"The <b>Banker's algorithm</b> grants a request only if the resulting state is safe. It uses Available, Max, Allocation and <b>Need = Max − Allocation</b>.",
+"L5s17"
+],
+[
+"<b>Detection</b>: use a wait-for graph (single instance) or a Banker-like algorithm (multiple instances), then recover by terminating processes or preempting resources.",
+"L5s21"
+]
+],
+"defs": [
+[
+"Safe state",
+"A state in which the system can allocate resources to every process in some order (a safe sequence) and still avoid deadlock.",
+"L5s17"
+],
+[
+"Wait-for graph",
+"A graph with an edge Pi → Pj when Pi waits for a resource held by Pj; a cycle indicates deadlock when each resource has one instance.",
+"L5s21"
+]
+],
+"howItsAsked": "\"Given Allocation, Max and Available, find a safe sequence, or decide whether a new request can be granted\" (10 marks), asked in every end-sem. Also \"State the four necessary conditions\" (4 marks).",
+"past": [
+[
+"OS End-sem 2024",
+"2024",
+"Use the Banker's algorithm on the given tables to find a safe sequence.",
+10
+],
+[
+"OS End-sem 2024",
+"2024",
+"State and explain the four necessary conditions for deadlock.",
+4
+],
+[
+"OS End-sem 2023",
+"2023",
+"Can a request by P1 for (1, 0, 2) be granted immediately? Justify using the Banker's algorithm.",
+8
+],
+[
+"OS Mid-sem 2024",
+"2024",
+"Differentiate deadlock avoidance from deadlock detection.",
+5
+],
+[
+"OS Mid-sem 2023",
+"2023",
+"Draw a resource allocation graph with a cycle that does not imply deadlock.",
+5
+],
+[
+"OS Mid-sem 2023",
+"2023",
+"Explain how a wait-for graph is derived from a resource allocation graph.",
+4
+]
+],
+"mcq": [
+[
+1,
+"Which of these is NOT one of the four necessary conditions for deadlock?",
+[
+"Mutual exclusion",
+"Hold and wait",
+"Preemption",
+"Circular wait"
+],
+2,
+"The condition is \"no preemption\". If resources could be preempted, a deadlock could be broken.",
+"L5s6"
+],
+[
+1,
+"In a resource allocation graph, what does an edge from a resource to a process mean?",
+[
+"The process requests the resource",
+"The resource is allocated to the process",
+"The process is terminated",
+"The resource is broken"
+],
+1,
+"Request edge: process → resource. Assignment edge: resource → process.",
+"L5s10"
+],
+[
+1,
+"Need in the Banker's algorithm is calculated as…",
+[
+"Allocation − Max",
+"Max − Allocation",
+"Available − Max",
+"Max + Allocation"
+],
+1,
+"Need = Max − Allocation: what a process may still request.",
+"L5s17"
+],
+[
+2,
+"Why is an unsafe state not necessarily a deadlock?",
+[
+"Unsafe states cannot occur",
+"Processes might release resources in time, so deadlock is possible but not certain",
+"Safe and unsafe mean the same",
+"Deadlock needs a safe state"
+],
+1,
+"Unsafe only means no safe order is guaranteed. The Banker's algorithm avoids it to be certain.",
+"L5s17"
+],
+[
+2,
+"Why is a cycle in a resource allocation graph sufficient for deadlock only with single-instance resources?",
+[
+"Cycles do not exist with multiple instances",
+"With multiple instances, a process outside the cycle might release an instance and break it",
+"Single-instance graphs have no processes",
+"A cycle always means deadlock"
+],
+1,
+"If a resource type has several instances, another process may give one back and let the cycle resolve.",
+"L5s10"
+],
+[
+2,
+"How does deadlock avoidance differ from deadlock detection?",
+[
+"Avoidance checks every request before granting it; detection lets deadlock happen and finds it afterwards",
+"They are identical",
+"Detection prevents deadlock",
+"Avoidance needs no information"
+],
+0,
+"Avoidance needs advance information (Max) and keeps the system safe. Detection runs periodically and then recovers.",
+"L5s21"
+],
+[
+3,
+"Available = (3, 3, 2). Allocation: P0 (0,1,0), P1 (2,0,0), P2 (3,0,2), P3 (2,1,1), P4 (0,0,2). Max: P0 (7,5,3), P1 (3,2,2), P2 (9,0,2), P3 (2,2,2), P4 (4,3,3). Which is Need for P1?",
+[
+"(1, 2, 2)",
+"(5, 2, 2)",
+"(3, 2, 2)",
+"(1, 0, 2)"
+],
+0,
+"Need = Max − Allocation = (3,2,2) − (2,0,0) = (1,2,2).",
+"L5s17"
+],
+[
+3,
+"Using the same state (Available = (3,3,2)), P1 requests (1,0,2). Should the system grant it?",
+[
+"No, it exceeds Available",
+"No, it exceeds Need",
+"Yes, the resulting state is safe",
+"Yes, because P1 is first"
+],
+2,
+"(1,0,2) ≤ Need(1,2,2) and ≤ Available(3,3,2). After granting, Available = (2,3,0), and P1, P3, P4, P0, P2 is still a safe sequence.",
+"L5s17"
+],
+[
+3,
+"Wait-for graph: P1 → P2, P2 → P3, P3 → P1, P4 → P1. Which processes are deadlocked?",
+[
+"P1, P2, P3",
+"P1, P2, P3, P4",
+"Only P4",
+"None"
+],
+0,
+"P1, P2 and P3 form a cycle. P4 only waits on P1, so it is blocked but not part of the cycle.",
+"L5s21"
+],
+[
+4,
+"Same state as above, P4 requests (3,3,0). Available = (3,3,2) and Need(P4) = (4,3,1). Should it be granted?",
+[
+"Yes, it is within Available and Need",
+"No, the resulting state is unsafe",
+"No, it exceeds Need",
+"Yes, P4 has the lowest priority"
+],
+1,
+"The request is within Available and Need, but afterwards Available = (0,0,2), and no process can get its Need, so the state is unsafe. The Banker's algorithm denies it.",
+"L5s17"
+],
+[
+4,
+"A system checks for deadlock only every few hours. What is the main risk of that choice?",
+[
+"Detection is wrong",
+"Processes may be blocked for a long time and resources stay idle before detection",
+"It cannot detect deadlock at all",
+"It causes starvation"
+],
+1,
+"Deadlocked processes hold resources and make no progress until the next check. Frequent checks cost CPU time.",
+"L5s21"
+],
+[
+4,
+"Which is a drawback of the Banker's algorithm in real systems?",
+[
+"It cannot find a safe sequence",
+"It needs each process to declare its maximum needs in advance and assumes a fixed number of processes",
+"It only works with one resource type",
+"It causes deadlock"
+],
+1,
+"Real processes rarely know their maximum demand and they come and go, so the algorithm is rarely used as is.",
+"L5s17"
+]
+],
+"written": [
+[
+5,
+"A database server rarely deadlocks, but when it does the damage is high. Evaluate deadlock avoidance (Banker's) against detection and recovery for this system.",
+"Think about overhead, advance information and the cost of recovery.",
+[
+"avoidance",
+"detection",
+"overhead",
+"maximum demand",
+"recovery",
+"rollback"
+]
+],
+[
+6,
+"Design a simple rule for a program that uses three locks A, B and C so that deadlock cannot occur, and explain which Coffman condition it breaks.",
+"Think about ordering.",
+[
+"lock ordering",
+"circular wait",
+"acquire",
+"total order",
+"release"
+]
+]
+],
+"remediation": {
+"severity": "moderate",
+"explanation": "Practise the Banker's safety check until it is mechanical, then compare avoidance, prevention and detection.",
+"misconception": null,
+"requizLevel": 4,
+"steps": [
+[
+"Redo the safe-sequence table",
+"Work through Lecture 5, slide 17 without looking."
+],
+[
+"Test a request",
+"Pick one request, subtract it, and run the safety check again."
+]
+]
+}
+},
+{
+"slug": "deadlock_prevention",
+"title": "Deadlock Prevention & Recovery",
+"priority": "medium",
+"unit": 3,
+"fileCount": 2,
+"notes": [
+[
+"<b>Prevention</b> makes sure at least one of the four necessary conditions can never hold.",
+"L5s6"
+],
+[
+"<b>Mutual exclusion</b>: cannot be removed for non-shareable resources such as printers. Sharable resources (read-only files) never cause it.",
+"L5s6"
+],
+[
+"<b>Hold and wait</b>: require a process to request all resources at once, or release everything before asking for more. This lowers utilisation and may starve.",
+"L5s6"
+],
+[
+"<b>Circular wait</b>: give each resource type a number and require requests in <b>increasing order</b>. This is the most practical method.",
+"L5s6"
+],
+[
+"<b>Recovery</b>: terminate all or one process at a time, or <b>preempt</b> resources with rollback. Choose victims by priority, progress and cost, and watch for starvation.",
+"L5s21"
+]
+],
+"defs": [
+[
+"Deadlock prevention",
+"A set of design rules that ensure at least one of the necessary conditions for deadlock cannot hold.",
+"L5s6"
+],
+[
+"Resource ordering",
+"Assigning a number to each resource type and requiring processes to acquire resources in increasing order, which prevents circular wait.",
+"L5s6"
+]
+],
+"mcq": [
+[
+1,
+"Which condition does resource ordering eliminate?",
+[
+"Mutual exclusion",
+"Hold and wait",
+"No preemption",
+"Circular wait"
+],
+3,
+"If everyone acquires resources in increasing order, a cycle of waits cannot form.",
+"L5s6"
+],
+[
+1,
+"Requiring a process to request all its resources at the start breaks which condition?",
+[
+"Hold and wait",
+"Circular wait",
+"Mutual exclusion",
+"Preemption"
+],
+0,
+"The process never holds some resources while waiting for others.",
+"L5s6"
+],
+[
+1,
+"Which recovery method takes resources away from a process and gives them to another?",
+[
+"Process termination",
+"Resource preemption",
+"Banker's algorithm",
+"Paging"
+],
+1,
+"Resource preemption, usually with rollback of the victim.",
+"L5s21"
+],
+[
+2,
+"Why is it usually impossible to remove mutual exclusion?",
+[
+"Some resources, like a printer, are inherently non-shareable",
+"The OS forbids it",
+"It would remove the CPU",
+"It needs a new kernel"
+],
+0,
+"A printer cannot be shared mid-job without mixing the output.",
+"L5s6"
+],
+[
+2,
+"What is a drawback of \"request everything at the start\"?",
+[
+"Deadlock still occurs",
+"Resource utilisation is low and a process may starve waiting for a full set",
+"It needs more memory",
+"It changes the order of resources"
+],
+1,
+"Resources are held long before they are used, and a process needing a popular set may never get it all at once.",
+"L5s6"
+],
+[
+2,
+"Why do victim-selection policies consider rollback cost and number of times chosen?",
+[
+"To maximise lock count",
+"To limit work lost and avoid starving the same process",
+"To delay detection",
+"To increase mutual exclusion"
+],
+1,
+"Always choosing the same cheap victim would starve it.",
+"L5s21"
+],
+[
+3,
+"Resources are ordered: tape drive = 1, disk = 5, printer = 12. Which request sequence is allowed for a process holding the disk?",
+[
+"Ask for the tape drive",
+"Ask for the printer",
+"Ask for the disk again",
+"Release then re-ask for tape"
+],
+1,
+"Requests must be in increasing order. Holding disk (5), the process may request the printer (12) but not the tape drive (1) without first releasing.",
+"L5s6"
+],
+[
+3,
+"P1 holds R2 and wants R1. P2 holds R1 and wants R2. Which ordering rule prevents this?",
+[
+"Order R1 < R2: both must ask for R1 first",
+"Allow any order",
+"Give P1 more CPU",
+"Remove R1"
+],
+0,
+"If R1 must be requested before R2, P1 would have had to request R1 first, so the circular wait cannot occur.",
+"L5s6"
+],
+[
+3,
+"Two processes are deadlocked, each holding one of two printers and waiting for the other. One is terminated. What happens to the other?",
+[
+"It stays blocked forever",
+"The released printer lets it continue",
+"It is also terminated",
+"It becomes a zombie"
+],
+1,
+"Terminating one process releases the resource it held, which breaks the circular wait, so the other can proceed.",
+"L5s21"
+],
+[
+4,
+"Why is resource ordering practical in operating systems such as a kernel locking hierarchy?",
+[
+"It never reduces concurrency",
+"Developers can check statically that locks are taken in a fixed order",
+"It removes all locks",
+"It makes locks free"
+],
+1,
+"A global order of locks is easy to document and audit, and prevents deadlock without runtime checks.",
+"L5s6"
+],
+[
+4,
+"A system chooses prevention by breaking \"no preemption\" for memory pages but not for printers. Why?",
+[
+"Memory state can be saved and restored cheaply; a half-printed page cannot",
+"Printers are faster",
+"Memory has no owner",
+"Printers have more instances"
+],
+0,
+"Preemption works for resources whose state can be saved and restored, such as CPU registers and memory, but not for printers.",
+"L5s6"
+],
+[
+4,
+"Compare prevention with avoidance. Which is correct?",
+[
+"Prevention restricts how requests are made; avoidance uses extra information to decide each request",
+"Avoidance restricts how requests are made",
+"Prevention needs the Max matrix",
+"Neither one prevents deadlock"
+],
+0,
+"Prevention is a static rule. Avoidance is dynamic and needs information such as maximum claims.",
+"L5s6"
+]
+],
+"written": [
+[
+5,
+"Evaluate \"request all resources at once\" as a way to prevent deadlock in a batch-processing system.",
+"Cover both benefits and drawbacks.",
+[
+"hold and wait",
+"utilisation",
+"starvation",
+"all at once",
+"trade-off"
+]
+],
+[
+6,
+"Design a locking rule for a bank-transfer function that locks two accounts, so two simultaneous transfers (A to B and B to A) cannot deadlock.",
+"Use account numbers.",
+[
+"order",
+"account number",
+"lock lower first",
+"circular wait",
+"transfer"
+]
+]
+],
+"remediation": {
+"severity": "moderate",
+"explanation": "Match each Coffman condition with the rule that removes it and note the cost of each rule.",
+"misconception": null,
+"requizLevel": 2,
+"steps": [
+[
+"One line per condition",
+"For each of the four conditions, write one prevention rule and one drawback."
+]
+]
+}
+},
+{
+"slug": "paging",
+"title": "Paging & Virtual Memory",
+"priority": "high",
+"unit": 4,
+"fileCount": 4,
+"notes": [
+[
+"<b>Paging</b> splits logical memory into fixed-size <b>pages</b> and physical memory into <b>frames</b>. It removes external fragmentation but causes <b>internal</b> fragmentation in the last page.",
+"L6s15"
+],
+[
+"A logical address is <b>(page number p, offset d)</b>. The page table maps p to frame f; the physical address is f with the same offset d.",
+"L6s15"
+],
+[
+"The <b>TLB</b> is a small fast cache of page-table entries. Effective access time = hit ratio × (TLB + memory) + miss ratio × (TLB + 2 × memory).",
+"L6s19"
+],
+[
+"<b>Demand paging</b> loads a page only when it is first referenced. A reference to a page not in memory causes a <b>page fault</b>.",
+"L7s4"
+],
+[
+"Page-fault steps: trap to the OS, find the page on disk, get a free frame, read the page, update the page table, <b>restart the instruction</b>.",
+"L7s4"
+]
+],
+"defs": [
+[
+"Page fault",
+"A trap raised when a process references a page that is not currently in physical memory.",
+"L7s4"
+],
+[
+"Translation lookaside buffer (TLB)",
+"A small, fast hardware cache of recent page-table entries that speeds up address translation.",
+"L6s19"
+]
+],
+"howItsAsked": "\"A system has 4 KB pages and a 32-bit logical address. Find the number of page-table entries, and the effective access time with a TLB hit ratio of 80%.\" It's a 6–8-mark numerical, asked in 3 of your 4 past papers.",
+"past": [
+[
+"OS End-sem 2024",
+"2024",
+"Compute the effective access time given TLB hit ratio, TLB time and memory time.",
+6
+],
+[
+"OS End-sem 2024",
+"2024",
+"Explain the steps in handling a page fault.",
+8
+],
+[
+"OS End-sem 2023",
+"2023",
+"With 4 KB pages and 32-bit addresses, find the page number and offset bits and the size of the page table.",
+6
+],
+[
+"OS Mid-sem 2024",
+"2024",
+"Differentiate internal and external fragmentation.",
+4
+],
+[
+"OS Mid-sem 2023",
+"2023",
+"Explain demand paging and the valid-invalid bit.",
+6
+]
+],
+"mcq": [
+[
+1,
+"Physical memory in a paging system is divided into fixed-size blocks called…",
+[
+"Pages",
+"Frames",
+"Segments",
+"Slots"
+],
+1,
+"Frames are physical blocks; pages are logical blocks.",
+"L6s15"
+],
+[
+1,
+"What does the TLB cache?",
+[
+"Disk blocks",
+"Page-table entries",
+"CPU registers",
+"File names"
+],
+1,
+"The TLB holds recent page-to-frame mappings.",
+"L6s19"
+],
+[
+1,
+"What is raised when a referenced page is not in memory?",
+[
+"Segmentation fault",
+"Page fault",
+"Deadlock",
+"Race condition"
+],
+1,
+"A page fault traps to the OS, which brings the page in.",
+"L7s4"
+],
+[
+2,
+"Why does paging avoid external fragmentation?",
+[
+"Pages vary in size",
+"Any free frame can hold any page, so no contiguous block is needed",
+"It uses compaction",
+"It has no page table"
+],
+1,
+"Frames are all the same size, so any free frame can be used. Waste only occurs inside the last page of a process.",
+"L6s15"
+],
+[
+2,
+"Why is the instruction restarted after a page fault is handled?",
+[
+"The CPU cannot continue",
+"The faulting instruction did not complete, so it must run again now that the page is present",
+"The OS deleted it",
+"To reset the TLB"
+],
+1,
+"The access failed before completing. After the page is loaded, re-executing the instruction succeeds.",
+"L7s4"
+],
+[
+2,
+"Why does a TLB miss cost more than a hit?",
+[
+"The page table in memory must be read first, adding an extra memory access",
+"The CPU stalls for a disk read",
+"Pages get larger",
+"The OS must reboot"
+],
+0,
+"A miss needs an extra memory access to read the page-table entry before the real access.",
+"L6s19"
+],
+[
+3,
+"Page size is 4 KB and the logical address is 32 bits. How many bits are the page number and offset?",
+[
+"20 and 12",
+"12 and 20",
+"16 and 16",
+"22 and 10"
+],
+0,
+"4 KB = 2^12, so the offset is 12 bits. The page number has 32 − 12 = 20 bits (about a million entries).",
+"L6s15"
+],
+[
+3,
+"TLB lookup 20 ns, memory access 100 ns, hit ratio 80%. What is the effective access time?",
+[
+"120 ns",
+"140 ns",
+"160 ns",
+"220 ns"
+],
+1,
+"Hit: 20 + 100 = 120. Miss: 20 + 100 + 100 = 220. EAT = 0.8 × 120 + 0.2 × 220 = 140 ns.",
+"L6s19"
+],
+[
+3,
+"A process is 72,766 bytes and the page size is 2,048 bytes. How much internal fragmentation is there?",
+[
+"0 bytes",
+"962 bytes",
+"1,086 bytes",
+"2,048 bytes"
+],
+1,
+"The process needs 36 pages (73,728 bytes). Internal fragmentation = 73,728 − 72,766 = 962 bytes.",
+"L6s15"
+],
+[
+4,
+"Memory access takes 200 ns and a page fault takes 8 ms to service. With page-fault rate p = 1 in 1,000, what is the effective access time?",
+[
+"About 200 ns",
+"About 8.2 µs",
+"About 8 ms",
+"About 1 ms"
+],
+1,
+"EAT = 0.999 × 200 ns + 0.001 × 8,000,000 ns ≈ 8,200 ns. Even a tiny fault rate slows memory by a factor of about 40.",
+"L7s4"
+],
+[
+4,
+"A bigger page size is chosen. Which trade-off is correct?",
+[
+"Smaller page table but more internal fragmentation",
+"Larger page table and less fragmentation",
+"No effect on the page table",
+"No external fragmentation to disk"
+],
+0,
+"Fewer pages means a smaller page table, but the last page of each process wastes more space.",
+"L6s15"
+],
+[
+4,
+"Why is a page table with 2^20 entries per process a problem, and what is the usual remedy?",
+[
+"It is too small; use bigger pages",
+"It uses a lot of memory; use multilevel or hashed page tables",
+"It is slow to read; remove the TLB",
+"It cannot be stored; use segmentation only"
+],
+1,
+"With 4-byte entries, each process would need 4 MB just for its page table. Multi-level, hashed or inverted page tables cut this.",
+"L6s19"
+]
+],
+"written": [
+[
+5,
+"Evaluate the claim: \"A larger TLB always improves performance.\" State when it helps, and when it stops helping.",
+"Think about hit ratio and locality.",
+[
+"hit ratio",
+"locality",
+"diminishing returns",
+"cost",
+"effective access time"
+]
+],
+[
+6,
+"Design the sequence of events when a process accesses a page that is not in memory, from the memory reference to the completion of the instruction.",
+"Cover the trap, the disk and the restart.",
+[
+"trap",
+"page fault",
+"free frame",
+"disk",
+"page table",
+"restart"
+]
+]
+],
+"remediation": {
+"severity": "moderate",
+"explanation": "Practise the address-splitting and effective-access-time arithmetic, then rehearse the page-fault steps.",
+"misconception": null,
+"requizLevel": 1,
+"steps": [
+[
+"Split addresses",
+"Work out page-number and offset bits for three page sizes."
+],
+[
+"Compute EAT",
+"Solve one TLB and one page-fault problem."
+]
+]
+}
+},
+{
+"slug": "page_replacement",
+"title": "Page Replacement Algorithms",
+"priority": "high",
+"unit": 4,
+"fileCount": 3,
+"notes": [
+[
+"When no frame is free, the OS picks a <b>victim page</b> to evict. A <b>modify (dirty) bit</b> avoids writing back unmodified pages.",
+"L7s11"
+],
+[
+"<b>FIFO</b> evicts the oldest page. It is simple, but it can show <b>Belady's anomaly</b>: more frames, more faults.",
+"L7s11"
+],
+[
+"<b>Optimal (OPT)</b> evicts the page not used for the longest time in the future. It gives the fewest faults, but needs the future, so it is only a benchmark.",
+"L7s11"
+],
+[
+"<b>LRU</b> evicts the page not used for the longest time in the past. It approximates OPT and never shows Belady's anomaly (a stack algorithm).",
+"L7s11"
+],
+[
+"Exact LRU needs hardware support, so systems use <b>reference bits</b>, <b>second chance (clock)</b> or other approximations.",
+"L7s11"
+]
+],
+"defs": [
+[
+"Belady's anomaly",
+"The counter-intuitive result that, for some page-replacement algorithms such as FIFO, increasing the number of frames can increase the number of page faults.",
+"L7s11"
+],
+[
+"Stack algorithm",
+"A page-replacement algorithm whose set of pages in memory with n frames is always a subset of the set with n + 1 frames, so it cannot show Belady's anomaly (LRU and OPT are examples).",
+"L7s11"
+]
+],
+"howItsAsked": "\"For the reference string given, find the number of page faults using FIFO, LRU and Optimal with 3 frames\" (8–10 marks), in every end-sem.",
+"past": [
+[
+"OS End-sem 2024",
+"2024",
+"Find the page faults for FIFO, LRU and OPT with 3 frames for a 20-entry reference string.",
+10
+],
+[
+"OS End-sem 2023",
+"2023",
+"Explain Belady's anomaly with an example.",
+6
+],
+[
+"OS Mid-sem 2023",
+"2023",
+"Describe the second-chance (clock) algorithm.",
+5
+]
+],
+"mcq": [
+[
+1,
+"Which page-replacement algorithm evicts the page that will not be used for the longest time in the future?",
+[
+"FIFO",
+"LRU",
+"Optimal",
+"Clock"
+],
+2,
+"Optimal (OPT, or MIN) uses future knowledge, so it is only a benchmark.",
+"L7s11"
+],
+[
+1,
+"Belady's anomaly is associated with which algorithm?",
+[
+"LRU",
+"FIFO",
+"Optimal",
+"All of them"
+],
+1,
+"FIFO can have more faults with more frames.",
+"L7s11"
+],
+[
+1,
+"What does a modify (dirty) bit tell the OS?",
+[
+"The page was written to since it was loaded",
+"The page is invalid",
+"The page is shared",
+"The page is read-only"
+],
+0,
+"Only dirty pages need to be written back to disk on eviction.",
+"L7s11"
+],
+[
+2,
+"Why does LRU never show Belady's anomaly?",
+[
+"It is faster than FIFO",
+"It is a stack algorithm: pages kept with n frames are always also kept with n + 1",
+"It does not use frames",
+"It never evicts"
+],
+1,
+"The set of pages in memory with n frames is a subset of the set with n + 1, so more frames cannot increase faults.",
+"L7s11"
+],
+[
+2,
+"Why is Optimal replacement not used in real systems?",
+[
+"It causes more faults than FIFO",
+"It needs to know future references, which the OS cannot know",
+"It uses too much memory",
+"It is too simple"
+],
+1,
+"OPT is a yardstick used to measure other algorithms.",
+"L7s11"
+],
+[
+2,
+"How does the second-chance (clock) algorithm approximate LRU?",
+[
+"It uses the reference bit: a page with bit 1 gets a second chance and its bit is cleared",
+"It looks into the future",
+"It evicts the largest page",
+"It evicts random pages"
+],
+0,
+"The pointer skips pages whose reference bit is set (clearing it) and evicts the first page with the bit clear.",
+"L7s11"
+],
+[
+3,
+"Reference string 1 2 3 4 1 2 5 1 2 3 4 5 with FIFO and 3 frames. How many page faults?",
+[
+"7",
+"9",
+"10",
+"12"
+],
+1,
+"Faults occur on 1, 2, 3, 4, 1, 2, 5, 3, 4: nine in total. With 4 frames FIFO gives 10: Belady's anomaly.",
+"L7s11"
+],
+[
+3,
+"For 7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1 with 3 frames, how many faults does LRU produce?",
+[
+"9",
+"12",
+"15",
+"18"
+],
+1,
+"LRU gives 12 faults, OPT gives 9, and FIFO gives 15 for this string.",
+"L7s11"
+],
+[
+3,
+"Same string, 3 frames: how many faults does the Optimal algorithm produce?",
+[
+"9",
+"12",
+"15",
+"20"
+],
+0,
+"OPT gives 9 faults, the minimum possible for this string.",
+"L7s11"
+],
+[
+4,
+"FIFO with 3 frames has 9 faults, and with 4 frames has 10 on the same string. What does this show and what can you conclude?",
+[
+"A bug in the OS",
+"Belady's anomaly: FIFO is not a stack algorithm",
+"That LRU is worse",
+"That memory is faulty"
+],
+1,
+"FIFO does not always keep the pages a smaller memory would keep, so more frames can mean more faults.",
+"L7s11"
+],
+[
+4,
+"Why is exact LRU rarely implemented in hardware?",
+[
+"It performs badly",
+"It needs a timestamp or a stack update on every memory reference, which is too costly",
+"It cannot be implemented",
+"It needs the future"
+],
+1,
+"Updating counters or a stack on every access is too expensive, so approximations are used.",
+"L7s11"
+],
+[
+4,
+"A program scans a huge array once, sequentially, and never again. Which algorithm performs worst relative to its ideal?",
+[
+"LRU, as it keeps pages that will not be used again",
+"OPT",
+"No algorithm is affected",
+"Clock only"
+],
+0,
+"With a sequential scan, recently used pages are exactly the ones that will not be reused, so LRU keeps the wrong pages. OPT would evict them.",
+"L7s11"
+]
+],
+"written": [
+[
+5,
+"A system uses FIFO and a customer asks to buy more RAM to reduce page faults. Evaluate whether this will always help.",
+"Mention Belady's anomaly and what to recommend instead.",
+[
+"Belady",
+"FIFO",
+"more frames",
+"LRU",
+"working set"
+]
+],
+[
+6,
+"Design a page-replacement policy for a system with a reference bit and a modify bit only. Describe how it picks a victim.",
+"Think about second chance with a preference for clean pages.",
+[
+"reference bit",
+"modify bit",
+"second chance",
+"victim",
+"clean"
+]
+]
+],
+"remediation": {
+"severity": "moderate",
+"explanation": "Practise the three algorithms on the same reference string until the counts (15, 12, 9) come out reliably.",
+"misconception": null,
+"requizLevel": 3,
+"steps": [
+[
+"Trace by hand",
+"Draw the frame table for FIFO, LRU and OPT on one string."
+],
+[
+"Explain Belady",
+"Write one sentence on why FIFO can be worse with more frames."
+]
+]
+}
+},
+{
+"slug": "contiguous_segmentation",
+"title": "Contiguous Allocation & Segmentation",
+"priority": "high",
+"unit": 4,
+"fileCount": 2,
+"notes": [
+[
+"In <b>contiguous allocation</b> each process takes one block of memory. Placement strategies: <b>first fit, best fit, worst fit</b>.",
+"L6s6"
+],
+[
+"<b>External fragmentation</b>: enough total free memory but split into non-contiguous holes. <b>Compaction</b> can fix it, if relocation is dynamic.",
+"L6s6"
+],
+[
+"<b>Internal fragmentation</b>: memory allocated to a process but not used, inside the allocated block (e.g. the last page).",
+"L6s6"
+],
+[
+"<b>Segmentation</b> splits a program into logical segments (code, stack, heap). An address is <b>(segment, offset)</b>.",
+"L6s6"
+],
+[
+"The segment table holds <b>base</b> and <b>limit</b>. If offset ≥ limit, the hardware traps. Otherwise physical address = base + offset.",
+"L6s6"
+]
+],
+"defs": [
+[
+"External fragmentation",
+"Free memory that is enough in total but broken into small non-contiguous holes that cannot satisfy a request.",
+"L6s6"
+],
+[
+"Segment table",
+"A table with a base and limit for each segment, used to translate (segment, offset) addresses to physical addresses.",
+"L6s6"
+]
+],
+"howItsAsked": "\"Given free holes of 100K, 500K, 200K, 300K and 600K, place processes of 212K, 417K, 112K and 426K using first fit, best fit and worst fit\" (8 marks), asked every year.",
+"past": [
+[
+"OS End-sem 2024",
+"2024",
+"Place the given processes using first fit, best fit and worst fit and compare.",
+8
+],
+[
+"OS End-sem 2023",
+"2023",
+"Translate (segment, offset) addresses using the given segment table.",
+6
+],
+[
+"OS Mid-sem 2024",
+"2024",
+"Distinguish internal and external fragmentation. How can each be reduced?",
+5
+]
+],
+"mcq": [
+[
+1,
+"Which placement strategy chooses the smallest hole that is big enough?",
+[
+"First fit",
+"Best fit",
+"Worst fit",
+"Next fit"
+],
+1,
+"Best fit picks the smallest sufficient hole.",
+"L6s6"
+],
+[
+1,
+"What can compaction reduce?",
+[
+"Internal fragmentation",
+"External fragmentation",
+"Page faults",
+"Deadlocks"
+],
+1,
+"Compaction moves processes together so the free holes merge into one block.",
+"L6s6"
+],
+[
+1,
+"A segment table entry holds…",
+[
+"Base and limit",
+"Frame and offset",
+"PID and state",
+"Page and dirty bit"
+],
+0,
+"Base is the starting physical address, and limit is the segment length.",
+"L6s6"
+],
+[
+2,
+"Why does contiguous allocation suffer from external fragmentation?",
+[
+"Processes vary in size, and as they leave they create holes of various sizes",
+"Memory is too slow",
+"Page tables are too big",
+"It has no OS"
+],
+0,
+"Repeated allocation and release leaves scattered holes.",
+"L6s6"
+],
+[
+2,
+"Why can compaction not be used with static address binding?",
+[
+"Compaction is always allowed",
+"Moved processes would keep addresses that no longer match their new location",
+"Memory becomes read-only",
+"It deletes processes"
+],
+1,
+"Relocation needs execution-time binding, where a relocation register adjusts addresses.",
+"L6s6"
+],
+[
+2,
+"What advantage does segmentation have over a single contiguous block?",
+[
+"No fragmentation at all",
+"It matches the programmer's view (code, stack, heap) and allows protection and sharing per segment",
+"It is always faster",
+"It needs no hardware"
+],
+1,
+"Segments are logical units. Each can have its own protection (e.g. code is read-only) and be shared.",
+"L6s6"
+],
+[
+3,
+"Holes (in order): 100K, 500K, 200K, 300K, 600K. Using first fit, which of 212K, 417K, 112K, 426K cannot be placed?",
+[
+"212K",
+"417K",
+"112K",
+"426K"
+],
+3,
+"212K goes in 500K, 417K goes in 600K, 112K goes in the 288K remainder. 426K does not fit in any remaining hole (the largest is 300K).",
+"L6s6"
+],
+[
+3,
+"Same holes and processes. Which strategy places all four processes?",
+[
+"First fit",
+"Best fit",
+"Worst fit",
+"None of them"
+],
+1,
+"Best fit places 212K in 300K, 417K in 500K, 112K in 200K and 426K in 600K.",
+"L6s6"
+],
+[
+3,
+"Segment 2 has base 4300 and limit 400. What is the physical address of (2, 53)?",
+[
+"4353",
+"4247",
+"4700",
+"Trap"
+],
+0,
+"53 is below the limit 400, so the address is 4300 + 53 = 4353.",
+"L6s6"
+],
+[
+4,
+"Segment 2 has base 4300 and limit 400. A program accesses (2, 852). What happens and why?",
+[
+"Address 5152 is accessed",
+"The hardware traps, as the offset exceeds the limit",
+"The next segment is used",
+"The access wraps around"
+],
+1,
+"852 is above 400, so the hardware raises an addressing error. This is how segmentation provides protection.",
+"L6s6"
+],
+[
+4,
+"Why is first fit often faster than best fit with similar utilisation?",
+[
+"It never fragments",
+"It stops at the first suitable hole, while best fit searches the whole list",
+"It uses compaction",
+"It needs no list"
+],
+1,
+"Best fit must scan all holes (unless sorted) and tends to leave many tiny, unusable remnants.",
+"L6s6"
+],
+[
+4,
+"A system has 30K free in total but its largest hole is 15K, and a 20K request fails. Which is the cause and a fix?",
+[
+"Internal fragmentation; use bigger pages",
+"External fragmentation; use compaction or paging",
+"A page fault; use more disk",
+"Deadlock; use ordering"
+],
+1,
+"Total free memory is enough, but not contiguous. Compaction or a non-contiguous scheme such as paging solves it.",
+"L6s6"
+]
+],
+"written": [
+[
+5,
+"Evaluate first fit, best fit and worst fit for a system where most requests are small. Which would you pick?",
+"Think about speed and leftover holes.",
+[
+"first fit",
+"best fit",
+"worst fit",
+"fragmentation",
+"search time"
+]
+],
+[
+6,
+"Design a segment table for a program with code (2 KB), data (1 KB) and stack (1 KB). Give plausible bases and limits and show one valid and one invalid access.",
+"Show the translation and the trap.",
+[
+"base",
+"limit",
+"offset",
+"trap",
+"segment table"
+]
+]
+],
+"remediation": {
+"severity": "moderate",
+"explanation": "Do the placement exercise with all three strategies and the segment translation by hand.",
+"misconception": null,
+"requizLevel": 3,
+"steps": [
+[
+"Placement table",
+"Place four processes with each strategy and compare leftovers."
+],
+[
+"Translate addresses",
+"Do three (segment, offset) translations, including one that traps."
+]
+]
+}
+},
+{
+"slug": "thrashing",
+"title": "Thrashing & the Working-Set Model",
+"priority": "medium",
+"unit": 4,
+"fileCount": 2,
+"notes": [
+[
+"<b>Thrashing</b>: a process spends more time paging than executing, because it does not have enough frames for its active pages.",
+"L7s20"
+],
+[
+"Cause: too high a degree of multiprogramming. The OS sees low CPU utilisation and admits more processes, which makes it worse.",
+"L7s20"
+],
+[
+"<b>Locality model</b>: a process moves from one locality (set of pages used together) to another. Thrashing occurs if frames are fewer than the current locality.",
+"L7s20"
+],
+[
+"<b>Working-set model</b>: WS is the set of pages used in the last Δ references. If total working-set demand exceeds frames, suspend a process.",
+"L7s20"
+],
+[
+"<b>Page-fault frequency (PFF)</b> control sets upper and lower fault-rate bounds, adding or removing frames to keep the rate in range.",
+"L7s20"
+]
+],
+"defs": [
+[
+"Working set",
+"The set of pages a process has referenced in its most recent Δ memory references; it approximates the pages the process needs now.",
+"L7s20"
+],
+[
+"Thrashing",
+"Heavy paging activity where a process or system spends more time swapping pages than doing useful work.",
+"L7s20"
+]
+],
+"mcq": [
+[
+1,
+"What is thrashing?",
+[
+"Excessive paging that leaves little time for useful work",
+"A kind of deadlock",
+"A fast CPU",
+"A disk failure"
+],
+0,
+"Processes spend most of their time waiting for pages.",
+"L7s20"
+],
+[
+1,
+"The working set of a process is…",
+[
+"All its pages",
+"The pages referenced in the last Δ references",
+"Only its code pages",
+"Pages on disk"
+],
+1,
+"Δ is the working-set window.",
+"L7s20"
+],
+[
+1,
+"Which technique adjusts frames to keep page-fault rate between two limits?",
+[
+"Page-fault frequency control",
+"FIFO",
+"Compaction",
+"Banker's algorithm"
+],
+0,
+"PFF adds frames if the rate is too high and takes frames away if too low.",
+"L7s20"
+],
+[
+2,
+"Why does adding more processes make thrashing worse?",
+[
+"Each one gets fewer frames, so faults increase further",
+"They use more CPU",
+"Disks get faster",
+"Pages get smaller"
+],
+0,
+"With frames shared among more processes, each has less than its working set.",
+"L7s20"
+],
+[
+2,
+"Why can low CPU utilisation lead an OS to cause thrashing?",
+[
+"It thinks the CPU is idle and admits more processes, which deepens the paging",
+"It shuts down",
+"It reduces memory",
+"It lowers priorities"
+],
+0,
+"Processes are waiting for pages, not for the CPU, so the CPU looks idle, but adding processes makes things worse.",
+"L7s20"
+],
+[
+2,
+"What does the locality model say?",
+[
+"Programs use random pages",
+"Programs use a small set of pages together for a while, then move to another set",
+"All pages are used equally",
+"Programs use pages once"
+],
+1,
+"Programs run in localities such as a function with its data.",
+"L7s20"
+],
+[
+3,
+"Total working-set demand is 120 frames and only 100 frames exist. What should the OS do?",
+[
+"Add more processes",
+"Suspend (swap out) a process",
+"Reduce Δ to zero",
+"Ignore it"
+],
+1,
+"Demand exceeds frames, so thrashing is likely. Suspending a process frees its frames for the others.",
+"L7s20"
+],
+[
+3,
+"With PFF, a process has a fault rate above the upper bound. What should the OS do?",
+[
+"Take frames from it",
+"Give it more frames",
+"Terminate it",
+"Lower its priority"
+],
+1,
+"A high rate means it needs more frames.",
+"L7s20"
+],
+[
+3,
+"A local replacement policy is used. Can thrashing of one process affect the others?",
+[
+"Yes, it takes their frames",
+"Less so: it can only evict its own pages, though the paging disk is still busy",
+"No effect at all",
+"It stops them"
+],
+1,
+"Local replacement confines evictions, but the busy paging device still slows everyone.",
+"L7s20"
+],
+[
+4,
+"Why is the choice of window size Δ critical in the working-set model?",
+[
+"Too small misses part of the locality; too large includes pages no longer needed",
+"It has no effect",
+"Only large Δ works",
+"Δ is the page size"
+],
+0,
+"A bad Δ makes the estimate of memory need too low or too high.",
+"L7s20"
+],
+[
+4,
+"CPU utilisation falls as multiprogramming rises past a point. What is the best response?",
+[
+"Raise the degree of multiprogramming",
+"Lower the degree of multiprogramming",
+"Use a smaller page size",
+"Disable the TLB"
+],
+1,
+"Reducing the number of active processes gives each one enough frames to stop thrashing.",
+"L7s20"
+],
+[
+4,
+"Compare working-set and PFF. Which statement is right?",
+[
+"Both estimate how many frames a process needs; PFF is simpler and reacts to the fault rate directly",
+"PFF needs the future",
+"Working set needs no clock",
+"They are the same"
+],
+0,
+"The working set tracks recent references. PFF watches the fault rate and adjusts allocation directly, which is cheaper.",
+"L7s20"
+]
+],
+"written": [
+[
+5,
+"Evaluate: \"A system with low CPU utilisation should always start more processes.\" Under what condition is this wrong?",
+"Explain the link between paging and utilisation.",
+[
+"thrashing",
+"degree of multiprogramming",
+"page faults",
+"utilisation",
+"working set"
+]
+],
+[
+6,
+"Design a simple policy that uses the working-set model to decide when to admit or suspend a process.",
+"Compare the sum of working sets with the number of frames.",
+[
+"working set",
+"frames",
+"admit",
+"suspend",
+"window"
+]
+]
+],
+"remediation": {
+"severity": "moderate",
+"explanation": "Be able to explain the loop from low CPU utilisation to more processes to more paging.",
+"misconception": null,
+"requizLevel": 1,
+"steps": [
+[
+"Draw the curve",
+"Sketch CPU utilisation against multiprogramming and mark where thrashing begins."
+]
+]
+}
+},
+{
+"slug": "file_system_impl",
+"title": "File System Implementation",
+"priority": "medium",
+"unit": 5,
+"fileCount": 2,
+"progress": {
+"level": 3,
+"answered": 8,
+"streakCorrect": 1
+},
+"notes": [
+[
+"On disk a file system has a <b>boot block</b>, a <b>superblock</b> (sizes, free counts), the <b>free-space structures</b>, the <b>inode (or FCB) table</b> and the data blocks.",
+"L8s5"
+],
+[
+"An <b>inode</b> stores a file's metadata (owner, permissions, size, timestamps) and its block pointers, but <b>not its name</b>. Names live in directory entries.",
+"L8s9"
+],
+[
+"Directories can be a <b>linear list</b> (simple, slow search) or a <b>hash table</b> (fast, but collisions and fixed size).",
+"L8s5"
+],
+[
+"<b>Free-space management</b>: bit vector (1 bit per block), linked list, grouping and counting. A bit vector is simple but must be kept in memory for speed.",
+"L8s5"
+],
+[
+"The <b>VFS layer</b> lets many file-system types share one system-call interface. A <b>buffer cache</b> keeps recent blocks in memory. Crashes are handled by <b>journaling</b>.",
+"L8s5"
+]
+],
+"defs": [
+[
+"Inode",
+"A per-file kernel structure holding metadata and the pointers to the file's data blocks; the file name is stored in the directory, not the inode.",
+"L8s9"
+],
+[
+"Bit vector",
+"A free-space map with one bit per disk block, where 1 means free (or allocated, by convention) and 0 means the opposite.",
+"L8s5"
+]
+],
+"past": [
+[
+"OS End-sem 2024",
+"2024",
+"Explain how free space is managed using a bit vector and a linked list. Compare them.",
+6
+],
+[
+"OS Mid-sem 2023",
+"2023",
+"Explain the layers of a file system and the role of the VFS.",
+6
+]
+],
+"mcq": [
+[
+1,
+"Which structure stores a file's permissions and block pointers in UNIX?",
+[
+"Inode",
+"Superblock",
+"Boot block",
+"Directory"
+],
+0,
+"The inode holds the metadata and pointers.",
+"L8s9"
+],
+[
+1,
+"In a bit-vector free-space map, how many bits describe each block?",
+[
+"1",
+"2",
+"8",
+"32"
+],
+0,
+"One bit per block says whether it is free.",
+"L8s5"
+],
+[
+1,
+"What does the VFS layer provide?",
+[
+"A common interface across different file-system types",
+"Faster disks",
+"Memory protection",
+"Scheduling"
+],
+0,
+"VFS lets the same open/read/write calls work on many file systems.",
+"L8s5"
+],
+[
+2,
+"Why is the file name not stored in the inode?",
+[
+"Names are too long",
+"Names belong to directory entries, which allows several names (hard links) for one inode",
+"Inodes are encrypted",
+"The kernel forbids it"
+],
+1,
+"A directory maps names to inode numbers. Several names can point to the same inode.",
+"L8s9"
+],
+[
+2,
+"Why does journaling help after a crash?",
+[
+"It compresses data",
+"Changes are first recorded in a log, so the file system can be replayed to a consistent state",
+"It speeds up reads",
+"It frees disk space"
+],
+1,
+"The log lets recovery redo or discard incomplete operations without scanning the whole disk.",
+"L8s5"
+],
+[
+2,
+"Why is a hash-table directory faster than a linear list for large directories?",
+[
+"It uses no disk",
+"Lookups go straight to the likely entry instead of scanning every name",
+"It stores fewer names",
+"It sorts files"
+],
+1,
+"Hashing gives about constant-time lookup, though collisions and resizing need care.",
+"L8s5"
+],
+[
+3,
+"A 1 TB disk uses 4 KB blocks. How large is the free-space bit vector?",
+[
+"2 MB",
+"8 MB",
+"32 MB",
+"256 MB"
+],
+2,
+"1 TB / 4 KB = 2^28 blocks, so 2^28 bits = 2^25 bytes = 32 MB.",
+"L8s5"
+],
+[
+3,
+"An inode has 12 direct pointers and one single-indirect block. The block size is 4 KB and a pointer is 4 bytes. What is the maximum file size?",
+[
+"48 KB",
+"4,144 KB",
+"4 MB",
+"4 GB"
+],
+1,
+"The indirect block holds 4096 / 4 = 1024 pointers. Total blocks = 12 + 1024 = 1036, and 1036 × 4 KB = 4,144 KB.",
+"L8s9"
+],
+[
+3,
+"Two directory entries named a.txt and b.txt point to the same inode. What is this called, and what happens if a.txt is deleted?",
+[
+"A hard link; the data remains while b.txt exists",
+"A soft link; the data is deleted",
+"A copy; nothing",
+"A mount; the inode is freed"
+],
+0,
+"The inode keeps a link count. Data is freed only when the count reaches 0.",
+"L8s9"
+],
+[
+4,
+"Compare bit vector and linked-list free-space management for a very large, mostly full disk. Which is a correct statement?",
+[
+"The bit vector must keep a lot of memory but can find contiguous runs easily; a linked list needs no extra map but is slow to find runs",
+"The linked list is always faster",
+"The bit vector cannot find free blocks",
+"They use the same memory"
+],
+0,
+"Bit vectors make it simple to find contiguous free blocks. Linked lists use free blocks themselves for pointers and cannot easily find runs.",
+"L8s5"
+],
+[
+4,
+"A crash happens in the middle of creating a file (inode allocated, directory not yet updated). Without journaling, what is the likely result?",
+[
+"Nothing",
+"An orphan inode and a need for fsck to repair it",
+"Faster boot",
+"Duplicated files"
+],
+1,
+"The metadata updates are not atomic, so the inode may be allocated yet unreferenced. A consistency check is needed.",
+"L8s5"
+],
+[
+4,
+"Why is the buffer cache a risk if the system crashes, and how is the risk reduced?",
+[
+"It stores nothing",
+"Dirty blocks not yet written are lost; periodic flush or journaling reduces it",
+"It deletes the disk",
+"It cannot be disabled"
+],
+1,
+"Cached writes are faster, but data in RAM disappears on a crash. Flushing and journaling limit the damage.",
+"L8s5"
+]
+],
+"written": [
+[
+5,
+"Evaluate whether a file system for a small embedded device should use a bit vector or a linked list for free space.",
+"Think about memory, simplicity and speed.",
+[
+"bit vector",
+"linked list",
+"memory",
+"simplicity",
+"contiguous"
+]
+],
+[
+6,
+"Design the steps a file system takes to create a new file in a directory, listing what is written to disk and in which order to keep it consistent.",
+"Mention the inode, the directory entry and a journal.",
+[
+"inode",
+"directory entry",
+"free space",
+"journal",
+"order"
+]
+]
+],
+"remediation": {
+"severity": "moderate",
+"explanation": "Be sure about what the inode holds and what lives in directories, then practise the size calculations.",
+"misconception": null,
+"requizLevel": 3,
+"steps": [
+[
+"Inode vs directory",
+"List what each stores."
+],
+[
+"Calculate",
+"Work out one maximum-file-size and one bit-vector-size problem."
+]
+]
+}
+},
+{
+"slug": "file_alloc_directories",
+"title": "File Allocation Methods & Directories",
+"priority": "medium",
+"unit": 5,
+"fileCount": 2,
+"notes": [
+[
+"<b>Contiguous allocation</b>: each file occupies consecutive blocks. Fast sequential and direct access, but external fragmentation and hard growth.",
+"L8s14"
+],
+[
+"<b>Linked allocation</b>: each block points to the next. No external fragmentation, but poor direct access and one lost pointer breaks the chain. <b>FAT</b> keeps the links in a table.",
+"L8s14"
+],
+[
+"<b>Indexed allocation</b>: an index block lists the file's blocks. It supports direct access. UNIX uses direct, single, double and triple indirect pointers.",
+"G2p341"
+],
+[
+"<b>Directory structures</b>: single-level, two-level, tree and acyclic-graph (links). Tree structures use <b>absolute and relative paths</b>.",
+"G2p341"
+],
+[
+"A <b>hard link</b> is another directory entry for the same inode. A <b>symbolic link</b> is a small file holding a path, and it can dangle.",
+"G2p341"
+]
+],
+"defs": [
+[
+"File Allocation Table (FAT)",
+"A table with one entry per disk block that stores the number of the next block of a file, replacing pointers stored inside the blocks.",
+"L8s14"
+],
+[
+"Symbolic link",
+"A special file that contains the path of another file; it breaks (dangles) if the target is removed.",
+"G2p341"
+]
+],
+"mcq": [
+[
+1,
+"Which allocation method gives the best direct (random) access with no external fragmentation?",
+[
+"Contiguous",
+"Linked",
+"Indexed",
+"Circular"
+],
+2,
+"Indexed allocation looks up any block in the index. Linked allocation needs a walk, and contiguous suffers fragmentation.",
+"L8s14"
+],
+[
+1,
+"Which method stores a pointer to the next block inside each block?",
+[
+"Contiguous",
+"Linked",
+"Indexed",
+"Segmented"
+],
+1,
+"Linked allocation chains blocks.",
+"L8s14"
+],
+[
+1,
+"What is a symbolic link?",
+[
+"A copy of a file",
+"A file that holds the path of another file",
+"A second inode",
+"A directory"
+],
+1,
+"It is resolved by path and can dangle.",
+"G2p341"
+],
+[
+2,
+"Why does contiguous allocation suffer when files grow?",
+[
+"There may be no free space next to the file, so it must be moved",
+"Files shrink",
+"Pointers get lost",
+"The disk is slow"
+],
+0,
+"A file needs consecutive blocks, so it must be relocated if the next block is taken.",
+"L8s14"
+],
+[
+2,
+"Why does FAT improve on simple linked allocation?",
+[
+"The chain is kept in a table that can be cached, so random access does not need a disk read per block",
+"It removes all pointers",
+"It has no fragmentation",
+"It needs no disk"
+],
+0,
+"Walking the chain in a cached table is much faster than reading each block.",
+"L8s14"
+],
+[
+2,
+"Why is a hard link to a directory usually disallowed?",
+[
+"It would waste disk",
+"It can create cycles and make traversal and deletion unsafe",
+"Directories are read-only",
+"Hard links need a network"
+],
+1,
+"Cycles complicate tree walks and reference counting.",
+"G2p341"
+],
+[
+3,
+"A file is stored with linked allocation. To read block 50 directly, how many blocks must be read?",
+[
+"1",
+"10",
+"50",
+"Unknown"
+],
+2,
+"The chain must be followed from the start: 50 reads, versus 1 for indexed allocation.",
+"L8s14"
+],
+[
+3,
+"A file named a is hard-linked as b. The command rm a is run. What happens?",
+[
+"b is deleted",
+"b still works; the data remains",
+"b is a dangling link",
+"The disk is formatted"
+],
+1,
+"The inode's link count drops from 2 to 1, so the data stays.",
+"G2p341"
+],
+[
+3,
+"A file is symbolically linked as s. The original is deleted. What happens when s is opened?",
+[
+"It works",
+"It fails because the link dangles",
+"It creates the file",
+"It opens a copy"
+],
+1,
+"The symbolic link still holds the path, but nothing exists there.",
+"G2p341"
+],
+[
+4,
+"A database needs fast random access to large files that grow often. Which is best?",
+[
+"Contiguous",
+"Linked",
+"Indexed (inode-style)",
+"A single-level directory"
+],
+2,
+"Indexed allocation gives direct access and lets files grow by adding blocks anywhere.",
+"L8s14"
+],
+[
+4,
+"A bad block in the middle of a linked file breaks it. Why is indexed allocation more robust?",
+[
+"Index blocks are never corrupt",
+"Losing a data block loses only that block, while a lost pointer in a chain loses the rest",
+"Indexed files are smaller",
+"It uses RAID"
+],
+1,
+"In a chain the later blocks are reachable only through the broken block, while an index lists every block independently.",
+"L8s14"
+],
+[
+4,
+"Compare small-file and large-file performance for the UNIX inode scheme.",
+[
+"Small files need indirect blocks",
+"Small files use only direct pointers (fast), large files need extra reads through indirect blocks",
+"Large files are faster",
+"They are identical"
+],
+1,
+"The first 12 blocks are reached directly. Larger files need one to three extra index-block reads.",
+"G2p341"
+]
+],
+"written": [
+[
+5,
+"Evaluate contiguous, linked and indexed allocation for a video-streaming server with large, rarely changed files.",
+"Consider sequential access, growth and fragmentation.",
+[
+"contiguous",
+"sequential",
+"fragmentation",
+"indexed",
+"extents"
+]
+],
+[
+6,
+"Design a directory and allocation scheme for a simple file system with files up to 100 MB and 4 KB blocks. Say how many pointers an inode needs.",
+"Use direct and indirect pointers.",
+[
+"inode",
+"direct",
+"indirect",
+"block size",
+"pointers"
+]
+]
+],
+"remediation": {
+"severity": "moderate",
+"explanation": "Build a three-row table (contiguous, linked, indexed) with access speed, fragmentation and growth.",
+"misconception": null,
+"requizLevel": 2,
+"steps": [
+[
+"Compare the three methods",
+"Fill in access, fragmentation and growth for each."
+]
+]
+}
+},
+{
+"slug": "io_systems",
+"title": "I/O Systems & Buffering",
+"priority": "low",
+"unit": 5,
+"fileCount": 1,
+"notes": [
+[
+"<b>Polling</b> checks a device status register in a loop. <b>Interrupt-driven I/O</b> lets the device signal the CPU when done.",
+"L9s6"
+],
+[
+"<b>DMA</b> (direct memory access) lets a controller move a whole block between device and memory, interrupting the CPU only once at the end.",
+"L9s6"
+],
+[
+"<b>Buffering</b> smooths speed mismatches between producer and consumer; <b>caching</b> keeps copies of data; <b>spooling</b> holds output for a device that cannot share, such as a printer.",
+"L9s6"
+],
+[
+"The <b>device driver</b> hides hardware details behind a uniform kernel interface.",
+"L9s6"
+],
+[
+"I/O calls can be <b>blocking</b> (process waits), <b>non-blocking</b> (returns at once) or <b>asynchronous</b> (completion is signalled later).",
+"L9s6"
+]
+],
+"defs": [
+[
+"Direct memory access (DMA)",
+"Hardware that transfers blocks of data between a device and memory without the CPU handling each byte.",
+"L9s6"
+],
+[
+"Spooling",
+"Holding output for a device (such as a printer) in a queue on disk so that several processes can use it one after another.",
+"L9s6"
+]
+],
+"mcq": [
+[
+1,
+"Which technique lets a device controller transfer data to memory without CPU involvement per byte?",
+[
+"DMA",
+"Polling",
+"Paging",
+"Spooling"
+],
+0,
+"DMA moves whole blocks and interrupts once at the end.",
+"L9s6"
+],
+[
+1,
+"A printer queue held on disk is an example of…",
+[
+"Caching",
+"Spooling",
+"Paging",
+"Polling"
+],
+1,
+"Spooling serialises access to a non-shareable device.",
+"L9s6"
+],
+[
+1,
+"What hides hardware differences from the rest of the kernel?",
+[
+"Device driver",
+"Scheduler",
+"Page table",
+"Shell"
+],
+0,
+"Drivers provide a uniform interface to devices.",
+"L9s6"
+],
+[
+2,
+"Why is interrupt-driven I/O better than polling for slow devices?",
+[
+"The CPU does not waste time looping on the status register",
+"It is faster for every device",
+"It needs no hardware",
+"It avoids drivers"
+],
+0,
+"Polling wastes cycles when the device is slow. Interrupts let the CPU do other work meanwhile.",
+"L9s6"
+],
+[
+2,
+"Why is buffering needed between a fast CPU and a slow device?",
+[
+"To smooth the speed difference",
+"To encrypt data",
+"To avoid interrupts",
+"To save disk space"
+],
+0,
+"Buffers let both sides work at their own pace.",
+"L9s6"
+],
+[
+2,
+"Why does DMA reduce CPU overhead for large transfers?",
+[
+"The controller moves the data and interrupts only when the whole block is done",
+"The CPU does the copy faster",
+"It avoids memory",
+"It compresses the data"
+],
+0,
+"Without DMA, the CPU would handle an interrupt or copy for every byte or word.",
+"L9s6"
+],
+[
+3,
+"A process reads from a keyboard using a blocking call. What is its state while it waits?",
+[
+"Running",
+"Ready",
+"Waiting",
+"Terminated"
+],
+2,
+"It cannot proceed until the input arrives, so it is in the waiting state.",
+"L9s6"
+],
+[
+3,
+"A device transfers 4 KB blocks. With programmed I/O (an interrupt per byte), how many interrupts per block? With DMA?",
+[
+"4096 and 1",
+"1 and 4096",
+"4096 and 4096",
+"1 and 1"
+],
+0,
+"Byte-by-byte I/O needs one per byte (4096). DMA interrupts once on completion.",
+"L9s6"
+],
+[
+3,
+"Two programs print at the same time and their lines would be mixed. Which mechanism prevents this?",
+[
+"Spooling",
+"Polling",
+"Paging",
+"A TLB"
+],
+0,
+"Each job is written to a spool file and printed in turn.",
+"L9s6"
+],
+[
+4,
+"For a very fast device that completes in less time than an interrupt takes to handle, which approach can be better?",
+[
+"Interrupt per byte",
+"Polling",
+"Paging",
+"Spooling"
+],
+1,
+"If the wait is shorter than the interrupt overhead, polling is cheaper.",
+"L9s6"
+],
+[
+4,
+"Why do operating systems often use non-blocking or asynchronous I/O for servers?",
+[
+"To handle many requests without a thread blocked on each one",
+"To make I/O slower",
+"To avoid the kernel",
+"To avoid buffers"
+],
+0,
+"One thread can start many operations and be notified on completion.",
+"L9s6"
+],
+[
+4,
+"What is the difference between a buffer and a cache?",
+[
+"A buffer may hold the only copy of data in transit; a cache holds a copy of data stored elsewhere for faster access",
+"They are identical",
+"A cache is slower",
+"A buffer is permanent"
+],
+0,
+"Buffers coordinate transfers. Caches speed up repeated reads.",
+"L9s6"
+]
+],
+"written": [
+[
+5,
+"Evaluate polling and interrupts for a network card receiving many small packets per second.",
+"Consider interrupt overhead at a high rate.",
+[
+"interrupt",
+"polling",
+"overhead",
+"rate",
+"throughput"
+]
+],
+[
+6,
+"Design the sequence of steps for a DMA read of one disk block into memory, naming what the CPU, DMA controller and device each do.",
+"Include the interrupt.",
+[
+"DMA controller",
+"address",
+"count",
+"interrupt",
+"memory"
+]
+]
+],
+"remediation": {
+"severity": "moderate",
+"explanation": "Contrast polling, interrupts and DMA by who does the work and when the CPU is involved.",
+"misconception": null,
+"requizLevel": 1,
+"steps": [
+[
+"Three-way table",
+"For polling, interrupts and DMA, write who moves the data and how often the CPU is interrupted."
+]
+]
+}
+},
+{
+"slug": "protection_security",
+"title": "Protection & Security",
+"priority": "low",
+"unit": 5,
+"fileCount": 1,
+"notes": [
+[
+"<b>Protection</b> controls which processes can access which resources inside the system. <b>Security</b> defends against external and internal attack.",
+"L9s12"
+],
+[
+"The <b>principle of least privilege</b> gives each program or user only the access needed to do its job.",
+"L9s12"
+],
+[
+"The <b>access matrix</b> has domains as rows and objects as columns. Storing it by column gives <b>access-control lists (ACLs)</b>; by row gives <b>capability lists</b>.",
+"L9s12"
+],
+[
+"<b>Authentication</b> proves who you are (passwords, tokens, biometrics). <b>Authorization</b> decides what you may do.",
+"L9s12"
+],
+[
+"Common threats: <b>buffer overflow</b>, <b>trojan horses</b>, <b>viruses</b>, <b>denial of service</b>. Defences include input checking, patching and sandboxing.",
+"L9s12"
+]
+],
+"defs": [
+[
+"Access-control list (ACL)",
+"A list attached to an object naming which domains (users) may perform which operations on it: the access matrix stored by column.",
+"L9s12"
+],
+[
+"Principle of least privilege",
+"The rule that every program and user should operate with the minimum privileges needed.",
+"L9s12"
+]
+],
+"mcq": [
+[
+1,
+"Which stores the access matrix by column?",
+[
+"Capability list",
+"Access-control list",
+"Page table",
+"Inode"
+],
+1,
+"An ACL is kept with each object.",
+"L9s12"
+],
+[
+1,
+"Which proves who a user is?",
+[
+"Authentication",
+"Authorization",
+"Paging",
+"Spooling"
+],
+0,
+"Authentication verifies identity. Authorization checks permissions.",
+"L9s12"
+],
+[
+1,
+"Which attack overwrites adjacent memory by writing past the end of an array?",
+[
+"Buffer overflow",
+"Deadlock",
+"Thrashing",
+"Spoofing"
+],
+0,
+"It can overwrite a return address and hijack control flow.",
+"L9s12"
+],
+[
+2,
+"Why follow the principle of least privilege?",
+[
+"It limits damage if a program is compromised",
+"It speeds up the CPU",
+"It removes passwords",
+"It removes the kernel"
+],
+0,
+"A compromised program with few rights can do little harm.",
+"L9s12"
+],
+[
+2,
+"Why is authentication alone not sufficient for protection?",
+[
+"Knowing who a user is does not decide what they are allowed to do",
+"It is too slow",
+"It uses memory",
+"It needs a network"
+],
+0,
+"Authorization (access control) is a separate decision.",
+"L9s12"
+],
+[
+2,
+"Why is a capability list convenient for a domain that moves between objects?",
+[
+"The domain carries its own rights with it",
+"It removes objects",
+"It uses no memory",
+"It needs no checks"
+],
+0,
+"Each domain holds a list of objects and rights, which is quick to check from the subject's side.",
+"L9s12"
+],
+[
+3,
+"A web server runs as the superuser. A bug is exploited. Which design change best limits damage?",
+[
+"Run it as an unprivileged user",
+"Run it faster",
+"Use a bigger cache",
+"Use more threads"
+],
+0,
+"Least privilege confines the attacker to what the unprivileged user can do.",
+"L9s12"
+],
+[
+3,
+"File F: alice may read and write, bob may read. Which representation is this?",
+[
+"An ACL on F",
+"A capability list for alice",
+"A page table",
+"A process table"
+],
+0,
+"A per-object list of subjects and rights is an ACL.",
+"L9s12"
+],
+[
+3,
+"A C program copies user input into a 16-byte buffer with no length check. What is the vulnerability?",
+[
+"Buffer overflow",
+"Deadlock",
+"Race condition",
+"Thrashing"
+],
+0,
+"Input longer than 16 bytes writes past the buffer.",
+"L9s12"
+],
+[
+4,
+"Compare ACLs and capability lists for revoking one user's access to one file.",
+[
+"ACLs make it easy: edit the file's list; capabilities are harder because they are held by the subject",
+"Capabilities make it trivial",
+"Both are identical",
+"Revocation is impossible"
+],
+0,
+"With an ACL the file's list is the single place to remove a user. Capabilities are spread across subjects.",
+"L9s12"
+],
+[
+4,
+"A user downloads a program that looks like a game but also copies files. What is this and what stops it?",
+[
+"A trojan horse; least privilege and sandboxing",
+"A race condition; locks",
+"A deadlock; ordering",
+"Thrashing; more RAM"
+],
+0,
+"A trojan does hidden harm using the user's own privileges. Limiting those privileges limits the harm.",
+"L9s12"
+],
+[
+4,
+"Why are stack canaries and non-executable stacks used?",
+[
+"To detect or prevent buffer-overflow exploits",
+"To speed up calls",
+"To reduce memory",
+"To avoid interrupts"
+],
+0,
+"A canary detects a corrupted return address before it is used, and a non-executable stack blocks injected code.",
+"L9s12"
+]
+],
+"written": [
+[
+5,
+"Evaluate whether passwords alone are adequate to protect a student-records system. Recommend an improvement.",
+"Think about phishing and multi-factor authentication.",
+[
+"password",
+"multi-factor",
+"phishing",
+"authentication",
+"risk"
+]
+],
+[
+6,
+"Design an access-control scheme for a shared project folder with owners, contributors and viewers. State the rights of each.",
+"Use an ACL.",
+[
+"ACL",
+"owner",
+"read",
+"write",
+"least privilege"
+]
+]
+],
+"remediation": {
+"severity": "moderate",
+"explanation": "Separate authentication from authorization, then link ACLs and capabilities to the access matrix.",
+"misconception": null,
+"requizLevel": 1,
+"steps": [
+[
+"Draw an access matrix",
+"Draw a 3 by 3 matrix and read it by row and by column."
+]
+]
+}
+},
+{
+"slug": "virtualization",
+"title": "Virtualization & Containers",
+"priority": "low",
+"unit": 5,
+"fileCount": 1,
+"notes": [
+[
+"A <b>hypervisor</b> (VMM) shares hardware among <b>virtual machines</b>, each with its own guest OS.",
+"L9s18"
+],
+[
+"<b>Type 1</b> hypervisors run directly on hardware (bare metal). <b>Type 2</b> hypervisors run as an application on a host OS.",
+"L9s18"
+],
+[
+"<b>Containers</b> share the host kernel and are isolated by <b>namespaces</b> (what a process can see) and <b>cgroups</b> (how much it can use).",
+"L9s18"
+],
+[
+"Containers start faster and use less memory than VMs, but share one kernel, so the isolation is weaker.",
+"L9s18"
+],
+[
+"Hardware support (e.g. Intel VT-x, AMD-V) lets guests run at near-native speed, and privileged guest instructions trap to the hypervisor.",
+"L9s18"
+]
+],
+"defs": [
+[
+"Hypervisor",
+"Software or firmware that creates and runs virtual machines by sharing the physical hardware among guest operating systems.",
+"L9s18"
+],
+[
+"Container",
+"An isolated group of processes that shares the host OS kernel and is confined using namespaces and control groups.",
+"L9s18"
+]
+],
+"mcq": [
+[
+1,
+"Which hypervisor type runs directly on the hardware?",
+[
+"Type 1",
+"Type 2",
+"Type 3",
+"Type 0"
+],
+0,
+"Type 1 is bare metal. Type 2 runs on a host OS.",
+"L9s18"
+],
+[
+1,
+"Which Linux feature limits how much CPU and memory a container may use?",
+[
+"cgroups",
+"namespaces",
+"inodes",
+"semaphores"
+],
+0,
+"Control groups limit and account for resources. Namespaces limit what a process can see.",
+"L9s18"
+],
+[
+1,
+"What do containers share with the host?",
+[
+"The kernel",
+"A separate kernel",
+"Nothing",
+"The BIOS only"
+],
+0,
+"All containers on a host run on the same kernel.",
+"L9s18"
+],
+[
+2,
+"Why do containers start faster than VMs?",
+[
+"They need no guest OS boot",
+"They are smaller programs",
+"They skip memory",
+"They avoid the CPU"
+],
+0,
+"A container is just processes on the host kernel, so there is no OS to boot.",
+"L9s18"
+],
+[
+2,
+"Why does a guest OS trap to the hypervisor on a privileged instruction?",
+[
+"The guest is not allowed to control the real hardware directly",
+"To slow it down",
+"To save memory",
+"For fun"
+],
+0,
+"The hypervisor must stay in control of the hardware and share it between guests.",
+"L9s18"
+],
+[
+2,
+"Why is container isolation considered weaker than VM isolation?",
+[
+"All containers share one kernel, so a kernel bug can affect all",
+"They use less memory",
+"They run in user mode",
+"They have no processes"
+],
+0,
+"A VM has its own kernel on virtual hardware. A kernel flaw in a container host affects every container.",
+"L9s18"
+],
+[
+3,
+"A company needs to run Windows and Linux applications on one server. Which is suitable?",
+[
+"Virtual machines",
+"Containers only",
+"Neither",
+"Threads"
+],
+0,
+"Containers share the host kernel, so they cannot run a different OS kernel. VMs can.",
+"L9s18"
+],
+[
+3,
+"A developer wants 50 identical, isolated copies of a small web service on one Linux host. Which is more efficient?",
+[
+"Containers",
+"50 VMs",
+"50 hosts",
+"One thread"
+],
+0,
+"Containers share the kernel and have very low overhead.",
+"L9s18"
+],
+[
+3,
+"Which technique makes a process see its own process-ID space and file system?",
+[
+"Namespaces",
+"cgroups",
+"Spooling",
+"Journaling"
+],
+0,
+"Namespaces give separate views of PIDs, mounts and network.",
+"L9s18"
+],
+[
+4,
+"A multi-tenant cloud runs mutually untrusting customers' code. Which is the safer choice and why?",
+[
+"VMs, as hardware-level isolation reduces shared attack surface",
+"Containers, as they share a kernel",
+"Threads in one process",
+"Plain processes"
+],
+0,
+"A VM boundary is harder to cross than a shared-kernel boundary.",
+"L9s18"
+],
+[
+4,
+"Which trade-off is correct?",
+[
+"VMs are heavier but allow different guest OSs; containers are lighter but need the same kernel",
+"VMs are lighter than containers",
+"Containers allow different kernels",
+"They are identical"
+],
+0,
+"Each VM carries a full OS, which costs memory and start-up time but gives flexibility.",
+"L9s18"
+],
+[
+4,
+"A guest OS thinks it controls the page tables. How does the hypervisor keep guests from reading each other's memory?",
+[
+"It maps guest memory to separate host frames using shadow or nested page tables",
+"It does nothing",
+"It disables paging",
+"It uses spooling"
+],
+0,
+"The hypervisor adds a second layer of address translation so each guest only reaches its own frames.",
+"L9s18"
+]
+],
+"written": [
+[
+5,
+"Evaluate whether a small team should deploy a new web service in VMs or containers.",
+"Think about start-up time, density and isolation.",
+[
+"container",
+"VM",
+"isolation",
+"overhead",
+"kernel"
+]
+],
+[
+6,
+"Design how you would isolate three applications on one Linux host using namespaces and cgroups, and say what each mechanism controls.",
+"Name what each limits.",
+[
+"namespace",
+"cgroup",
+"isolation",
+"limit",
+"resources"
+]
+]
+],
+"remediation": {
+"severity": "moderate",
+"explanation": "Compare VMs and containers by what is shared, speed and isolation.",
+"misconception": null,
+"requizLevel": 1,
+"steps": [
+[
+"One-page comparison",
+"Compare VMs and containers on kernel, start-up, density and isolation."
+]
+]
+}
+}
+],
+"sources": {
+"L1s4": {
+"id": "src_l1_s4",
+"label": "L1 · s4",
+"fileName": "Lecture 1 — Intro & Processes.pptx",
+"locator": "slide 4",
+"svg": "os-structure",
+"caption": "AURA read this diagram: layers from user applications through the system-call interface and kernel to hardware. System calls move the CPU from user mode to kernel mode."
+},
+"L1s9": {
+"id": "src_l1_s9",
+"label": "L1 · s9",
+"fileName": "Lecture 1 — Intro & Processes.pptx",
+"locator": "slide 9",
+"svg": "os-structure",
+"caption": null
+},
+"L1s12": {
+"id": "src_l1_s12",
+"label": "L1 · s12",
+"fileName": "Lecture 1 — Intro & Processes.pptx",
+"locator": "slide 12",
+"svg": "process-states",
+"caption": "AURA read this diagram: process state diagram with New, Ready, Running, Waiting and Terminated, and the events that cause each transition."
+},
+"L1s15": {
+"id": "src_l1_s15",
+"label": "L1 · s15",
+"fileName": "Lecture 1 — Intro & Processes.pptx",
+"locator": "slide 15",
+"svg": "pcb",
+"caption": "AURA read this diagram: the fields of a process control block, and a context switch that saves one process and loads another."
+},
+"L1s22": {
+"id": "src_l1_s22",
+"label": "L1 · s22",
+"fileName": "Lecture 1 — Intro & Processes.pptx",
+"locator": "slide 22",
+"svg": "ipc",
+"caption": "AURA read this diagram: shared memory (a shared region both processes map) compared with message passing through the kernel."
+},
+"L2s7": {
+"id": "src_l2_s7",
+"label": "L2 · s7",
+"fileName": "Lecture 2 — Threads.pptx",
+"locator": "slide 7",
+"svg": "threads",
+"caption": "AURA read this diagram: many-to-one, one-to-one and many-to-many mappings of user threads to kernel threads."
+},
+"L2s12": {
+"id": "src_l2_s12",
+"label": "L2 · s12",
+"fileName": "Lecture 2 — Threads.pptx",
+"locator": "slide 12",
+"svg": "threads",
+"caption": null
+},
+"L3s4": {
+"id": "src_l3_s4",
+"label": "L3 · s4",
+"fileName": "Lecture 3 — Scheduling.pptx",
+"locator": "slide 4",
+"svg": "sched-criteria",
+"caption": null
+},
+"L3s9": {
+"id": "src_l3_s9",
+"label": "L3 · s9",
+"fileName": "Lecture 3 — Scheduling.pptx",
+"locator": "slide 9",
+"svg": "fcfs-gantt",
+"caption": "AURA read this diagram: an FCFS Gantt chart where P1 (burst 24) runs before P2 and P3 (burst 3 each), giving an average waiting time of 17 ms: the convoy effect."
+},
+"L3s11": {
+"id": "src_l3_s11",
+"label": "L3 · s11",
+"fileName": "Lecture 3 — Scheduling.pptx",
+"locator": "slide 11",
+"svg": "sched-criteria",
+"caption": null
+},
+"L3s14": {
+"id": "src_l3_s14",
+"label": "L3 · s14",
+"fileName": "Lecture 3 — Scheduling.pptx",
+"locator": "slide 14",
+"svg": "rr-gantt",
+"caption": "AURA read this diagram: a Gantt chart showing RR with quantum 4. P1 is preempted twice; average waiting time is 5.66 ms."
+},
+"G1p212": {
+"id": "src_g1_p212",
+"label": "Galvin p. 212",
+"fileName": "Galvin Ch 5–7 (scanned).pdf",
+"locator": "page 212",
+"svg": "sched-criteria",
+"caption": null
+},
+"L4s6": {
+"id": "src_l4_s6",
+"label": "L4 · s6",
+"fileName": "Lecture 4 — Synchronization.pptx",
+"locator": "slide 6",
+"svg": "semaphore",
+"caption": null
+},
+"L4s8": {
+"id": "src_l4_s8",
+"label": "L4 · s8",
+"fileName": "Lecture 4 — Synchronization.pptx",
+"locator": "slide 8",
+"svg": "semaphore",
+"caption": "AURA read this diagram: wait() and signal() on a semaphore, and the wait(mutex) / signal(mutex) pattern around a critical section."
+},
+"L4s14": {
+"id": "src_l4_s14",
+"label": "L4 · s14",
+"fileName": "Lecture 4 — Synchronization.pptx",
+"locator": "slide 14",
+"svg": "classic-problems",
+"caption": null
+},
+"L4s19": {
+"id": "src_l4_s19",
+"label": "L4 · s19",
+"fileName": "Lecture 4 — Synchronization.pptx",
+"locator": "slide 19",
+"svg": "classic-problems",
+"caption": "AURA read this diagram: five philosophers around a table with one chopstick between each pair. If all pick up their left chopstick, no one can eat: deadlock."
+},
+"L5s6": {
+"id": "src_l5_s6",
+"label": "L5 · s6",
+"fileName": "Lecture 5 — Deadlocks.pptx",
+"locator": "slide 6",
+"svg": "deadlock-rag",
+"caption": null
+},
+"L5s10": {
+"id": "src_l5_s10",
+"label": "L5 · s10",
+"fileName": "Lecture 5 — Deadlocks.pptx",
+"locator": "slide 10",
+"svg": "deadlock-rag",
+"caption": "AURA read this diagram: a resource allocation graph with processes P1 and P2 and resources R1 and R2 forming a cycle, which means deadlock for single-instance resources."
+},
+"L5s17": {
+"id": "src_l5_s17",
+"label": "L5 · s17",
+"fileName": "Lecture 5 — Deadlocks.pptx",
+"locator": "slide 17",
+"svg": "bankers",
+"caption": "AURA read this diagram: the Banker's algorithm tables (Allocation and Need) with Available = (3, 3, 2) and the safe sequence P1, P3, P4, P0, P2."
+},
+"L5s21": {
+"id": "src_l5_s21",
+"label": "L5 · s21",
+"fileName": "Lecture 5 — Deadlocks.pptx",
+"locator": "slide 21",
+"svg": "deadlock-rag",
+"caption": null
+},
+"L6s6": {
+"id": "src_l6_s6",
+"label": "L6 · s6",
+"fileName": "Lecture 6 — Main Memory.pptx",
+"locator": "slide 6",
+"svg": "contiguous",
+"caption": "AURA read this diagram: contiguous memory with two small holes between processes. 30K is free in total, but not in one block: external fragmentation."
+},
+"L6s15": {
+"id": "src_l6_s15",
+"label": "L6 · s15",
+"fileName": "Lecture 6 — Main Memory.pptx",
+"locator": "slide 15",
+"svg": "paging",
+"caption": "AURA read this diagram: a logical address split into page number p and offset d. The page table maps p to frame f, and the physical address is f with the same offset d."
+},
+"L6s19": {
+"id": "src_l6_s19",
+"label": "L6 · s19",
+"fileName": "Lecture 6 — Main Memory.pptx",
+"locator": "slide 19",
+"svg": "paging",
+"caption": null
+},
+"L7s4": {
+"id": "src_l7_s4",
+"label": "L7 · s4",
+"fileName": "Lecture 7 — Virtual Memory.pptx",
+"locator": "slide 4",
+"svg": "paging",
+"caption": null
+},
+"L7s11": {
+"id": "src_l7_s11",
+"label": "L7 · s11",
+"fileName": "Lecture 7 — Virtual Memory.pptx",
+"locator": "slide 11",
+"svg": "page-replacement",
+"caption": "AURA read this diagram: fault counts for the reference string 1 2 3 4 1 2 5 1 2 3 4 5. FIFO gives 9 faults with 3 frames but 10 with 4 frames: Belady's anomaly."
+},
+"L7s20": {
+"id": "src_l7_s20",
+"label": "L7 · s20",
+"fileName": "Lecture 7 — Virtual Memory.pptx",
+"locator": "slide 20",
+"svg": "thrashing",
+"caption": "AURA read this diagram: CPU utilisation rises with multiprogramming, then collapses once processes spend more time paging than executing: thrashing."
+},
+"L8s9": {
+"id": "src_l8_s9",
+"label": "L8 · s9",
+"fileName": "Lecture 8 — File Systems.pptx",
+"locator": "slide 9",
+"svg": "file-inode",
+"caption": "AURA read this diagram: a UNIX inode with direct blocks and single, double and triple indirect pointers leading to data blocks."
+},
+"L8s5": {
+"id": "src_l8_s5",
+"label": "L8 · s5",
+"fileName": "Lecture 8 — File Systems.pptx",
+"locator": "slide 5",
+"svg": "file-inode",
+"caption": null
+},
+"L8s14": {
+"id": "src_l8_s14",
+"label": "L8 · s14",
+"fileName": "Lecture 8 — File Systems.pptx",
+"locator": "slide 14",
+"svg": "file-inode",
+"caption": null
+},
+"L9s6": {
+"id": "src_l9_s6",
+"label": "L9 · s6",
+"fileName": "Lecture 9 — I/O, Protection & Virtualization.pptx",
+"locator": "slide 6",
+"svg": "io-protection",
+"caption": null
+},
+"L9s12": {
+"id": "src_l9_s12",
+"label": "L9 · s12",
+"fileName": "Lecture 9 — I/O, Protection & Virtualization.pptx",
+"locator": "slide 12",
+"svg": "io-protection",
+"caption": null
+},
+"L9s18": {
+"id": "src_l9_s18",
+"label": "L9 · s18",
+"fileName": "Lecture 9 — I/O, Protection & Virtualization.pptx",
+"locator": "slide 18",
+"svg": "io-protection",
+"caption": null
+},
+"G2p341": {
+"id": "src_g2_p341",
+"label": "Galvin p. 341",
+"fileName": "Galvin Ch 8–10.pdf",
+"locator": "page 341",
+"svg": "file-inode",
+"caption": null
+},
+"QRp3": {
+"id": "src_qr_p3",
+"label": "Notes p. 3",
+"fileName": "OS Quick Revision Notes.pdf",
+"locator": "page 3",
+"svg": "process-states",
+"caption": null
+}
+}
+}

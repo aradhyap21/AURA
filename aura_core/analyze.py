@@ -3,9 +3,9 @@ AURA v3 — Analyze Service
 Coordinator between API, extractor, and semantic topic extractor.
 """
 
-from utils.extractor import extract_full_text, detect_file_type
-from utils.semantic_topic_extractor import parse_topics
-from models.schemas import ExtractionResult
+from aura_core.extraction import extract_full_text, detect_file_type
+from aura_core.topics import parse_topics
+from aura_core.schemas import ExtractionResult
 
 
 async def analyze_document(file) -> ExtractionResult:

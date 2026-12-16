@@ -5,6 +5,8 @@ Handles:
   - PDF (scanned / handwritten) → OCR via Tesseract
   - DOCX
   - PPTX
+  - TXT / Markdown
+  - Images (JPG / PNG) → OCR via Tesseract (optional dependency)
 
 Returns clean full text for the semantic topic extractor.
 """
@@ -175,6 +177,40 @@ def extract_pptx(file_bytes: bytes) -> str:
 
 
 # ─────────────────────────────────────────────────────────────────
+# TXT / IMAGE
+# ─────────────────────────────────────────────────────────────────
+
+def extract_txt(file_bytes: bytes) -> str:
+    for enc in ("utf-8-sig", "utf-8", "latin-1"):
+        try:
+            text = file_bytes.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    text = clean_text(text)
+    if len(text.split()) < 5:
+        raise ValueError("Text file appears empty.")
+    return text
+
+
+def extract_image_ocr(file_bytes: bytes) -> str:
+    """OCR for JPG/PNG. pytesseract and Pillow are optional imports."""
+    try:
+        import pytesseract
+        from PIL import Image
+    except ImportError as e:
+        raise ValueError(
+            "Image OCR not installed. pip install pytesseract Pillow "
+            f"(and the tesseract binary). Error: {e}"
+        )
+    img = Image.open(io.BytesIO(file_bytes))
+    text = clean_text(pytesseract.image_to_string(img, lang="eng"))
+    if not text:
+        raise ValueError("No text found in image.")
+    return text
+
+
+# ─────────────────────────────────────────────────────────────────
 # ROUTER
 # ─────────────────────────────────────────────────────────────────
 
@@ -187,6 +223,10 @@ def detect_file_type(content_type: str, filename: str) -> str:
         return "docx"
     if "presentationml" in ct or fn.endswith((".pptx", ".ppt")):
         return "pptx"
+    if "text/plain" in ct or "markdown" in ct or fn.endswith((".txt", ".md")):
+        return "txt"
+    if ct in ("image/jpeg", "image/png") or fn.endswith((".jpg", ".jpeg", ".png")):
+        return "image"
     raise ValueError(f"Unsupported file type: {content_type or filename}")
 
 
@@ -197,4 +237,8 @@ def extract_full_text(file_bytes: bytes, file_type: str) -> str:
         return extract_docx(file_bytes)
     elif file_type == "pptx":
         return extract_pptx(file_bytes)
+    elif file_type == "txt":
+        return extract_txt(file_bytes)
+    elif file_type == "image":
+        return extract_image_ocr(file_bytes)
     raise ValueError(f"Unknown file type: {file_type}")

@@ -9,7 +9,7 @@ Loads your fine-tuned T5 model and generates:
 Used by analyze_service.py after topic extraction.
 
 Usage:
-    from services.explainer import AURAExplainer
+    from research.explainer.explainer import AURAExplainer
     engine = AURAExplainer()
     result = engine.explain_topic("Virtualization", "Virtualization is a technology...")
 """

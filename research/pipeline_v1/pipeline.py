@@ -11,7 +11,7 @@ from question_generator import load_question_generator, generate_questions
 from mcq_builder import build_mcqs
 from diagram_generator import generate_diagram
 from active_recall import build_recall_prompts
-from models import StudyMaterial
+from legacy_models import StudyMaterial
 
 
 def run_pipeline(pdf_bytes: bytes) -> StudyMaterial:

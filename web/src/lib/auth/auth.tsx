@@ -49,7 +49,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Token getter is registered synchronously so children's first requests are authorised.
-  setTokenGetter(async () => tokenRef.current);
+  setTokenGetter(async () => {
+    if (tokenRef.current) return tokenRef.current;
+    const demo = typeof window === "undefined" ? null : readDemo();
+    return demo ? `demo.${demo.id}` : null;
+  });
 
   useEffect(() => {
     let unsub: (() => void) | undefined;

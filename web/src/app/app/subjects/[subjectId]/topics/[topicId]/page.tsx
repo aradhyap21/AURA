@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { X } from "lucide-react";
 import { AppHeader } from "@/components/brand/AppHeader";
 import { ErrorState } from "@/components/common/ErrorState";
-import { AskSlot } from "@/components/topic/AskSlot";
+import { AskAura } from "@/components/topic/AskAura";
 import { DefinitionsTab } from "@/components/topic/DefinitionsTab";
 import { LevelCard } from "@/components/topic/LevelCard";
 import { NotesTab } from "@/components/topic/NotesTab";
@@ -92,7 +92,7 @@ export default function TopicPage({ params }: { params: Promise<{ subjectId: str
               <TabsContent value="notes"><NotesTab topic={t} selectedId={picked} onSelect={setPicked} /></TabsContent>
               <TabsContent value="definitions"><DefinitionsTab topic={t} selectedId={picked} onSelect={setPicked} /></TabsContent>
               <TabsContent value="past-papers"><PastPapersTab questions={t.pastPaperQuestions} /></TabsContent>
-              <TabsContent value="ask"><AskSlot topicId={topicId} /></TabsContent>
+              <TabsContent value="ask"><AskAura topicId={topicId} /></TabsContent>
             </Tabs>
           </div>
           <aside className="space-y-4">

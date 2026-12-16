@@ -62,17 +62,18 @@ Types named below (`Subject`, `TopicsResponse`, ...) are defined in `types.ts`.
 
 | Method and path | Request | Response |
 |---|---|---|
-| `POST /topics/{id}/quizzes` | `{mode: "quiz"|"placement"}` | 200/201 `QuizSession`. Returns the existing unfinished session if one exists |
+| `POST /topics/{id}/quizzes` | `{mode: "quiz"|"placement"}` | **201** new `QuizSession`; **200** the existing unfinished session of the same mode; **409** `invalid` "Finish or exit your current quiz first." when the unfinished session is in the other mode (R9) |
 | `GET /topics/{id}/quizzes/active` | none | 200 `QuizSession` or **204** |
 | `GET /quizzes/{id}` | none | 200 `QuizSession` (resume after reload) |
-| `POST /quizzes/{id}/answers` | `{questionId, optionIndex: 0..3, confidence: 1..5}` | 200 `AnswerResult`. Repeating a `questionId` returns the same result with no state change. 400 if not the current question |
+| `POST /quizzes/{id}/answers` | `{questionId, optionIndex: 0..3, confidence: 1..5}` | 200 `AnswerResult`. A replay (R6: the `questionId` was answered earlier and is not the current question) returns the stored result with no state change; the current question is always a new answer. 400 `invalid` if neither current nor answered earlier, or if `optionIndex`/`confidence` are out of range. `correctIndex` is only ever sent in the result |
 
 ### Written
 
 | Method and path | Request | Response |
 |---|---|---|
-| `POST /topics/{id}/written` | none | 200 `WrittenQuestion`. 409 `invalid` if topic level < 5 |
-| `POST /written/{id}/answer` | `{text}` | 200 `WrittenResult` `{score, passed, feedback, progress}` |
+| `POST /topics/{id}/written` | none | **201** `WrittenQuestion`. 409 `invalid` if topic level < 5 |
+| `GET /written/{id}` | none | 200 `WrittenQuestion` (resume after reload). Not in `client.ts` yet |
+| `POST /written/{id}/answer` | `{text}` | 200 `WrittenResult` `{score, passed, feedback, progress}`. `passed = score >= PASS_MARK (0.7)` (R8). Idempotent: a repeat submit returns the stored result |
 
 ### Remediation and plan
 
@@ -80,8 +81,8 @@ Types named below (`Subject`, `TopicsResponse`, ...) are defined in `types.ts`.
 |---|---|---|
 | `GET /topics/{id}/remediation` | none | 200 `Remediation` |
 | `GET /subjects/{id}/plan` | none | 200 `Plan` or **204** |
-| `POST /subjects/{id}/plan` | `{minutes}` (clamped to 15..480) | 200/201 `Plan`; replaces any earlier plan |
-| `PATCH /plans/{id}` | `{steps: [{id, done}], order: string[]}` | 200 `Plan`. 400 if ids do not match the plan's steps exactly |
+| `POST /subjects/{id}/plan` | `{minutes}` (clamped to 15..480) | **201** `Plan`; replaces any earlier plan. 400 if `minutes` is not a number |
+| `PATCH /plans/{id}` | `{steps: [{id, done}], order: string[]}` | 200 `Plan`. 400 if `order` is not an exact permutation of the step ids, a step id is unknown or duplicated, or `done` is not a boolean |
 
 ### Ask AURA (streaming)
 
@@ -90,7 +91,15 @@ Types named below (`Subject`, `TopicsResponse`, ...) are defined in `types.ts`.
 - 200 with `Content-Type: text/plain; charset=utf-8`, chunked transfer; the body is the answer text streamed in chunks.
 - Response header `X-Aura-Source: document | general` (expose it to browsers via CORS `Access-Control-Expose-Headers`).
 - 429 `limit_reached` with `detail: "ask_limit"` after 50 messages per user per day.
-- `strict: true` always answers from the topic's material and reports `document`.
+- `strict: true` always answers from the topic's material and reports `document`. With `strict: false` the header is `general` when no sentence of the material shares a content word with the question and the question does not use a title word.
+- The ask is counted before streaming. The day is the UTC date. An empty question is 400 `invalid` "Type a question first.".
+
+## Rulings now decided
+
+- **R6** A submit is a replay only when its `questionId` was answered earlier and is not the current question. Results are stored per answer. Unseen questions at a level are preferred before cycling; the pool is topped up from the AI provider when fewer than 3 unseen questions remain.
+- **R7** Pages count toward the 300-page cap unless the file failed.
+- **R8** `PASS_MARK = 0.7` is the one pass threshold for written answers.
+- **R9** One active quiz per topic: same mode resumes (200), another mode is 409.
 
 ## Notes
 

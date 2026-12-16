@@ -54,7 +54,8 @@ def get_source(db: Session, topic: Topic, ev: Ev | None, files: dict[str, Subjec
 
 
 def existing_texts(db: Session, topic: Topic, level: int) -> set[str]:
-    return set(db.scalars(select(QuestionBank.text).where(QuestionBank.topic_id == topic.id, QuestionBank.level == level)))
+    rows = db.scalars(select(QuestionBank).where(QuestionBank.topic_id == topic.id, QuestionBank.level == level))
+    return {q.text + "\u0000" + q.options[q.correct_index] for q in rows}
 
 
 def top_up_pool(db: Session, topic: Topic, level: int, provider: AIProvider, n: int = POOL_SIZE,
@@ -68,12 +69,13 @@ def top_up_pool(db: Session, topic: Topic, level: int, provider: AIProvider, n: 
     have = existing_texts(db, topic, level)
     added = 0
     for q in items:
-        if q.text in have or len(q.options) != 4 or not 0 <= q.correct_index < 4:
+        key = q.text + "\u0000" + (q.options[q.correct_index] if 0 <= q.correct_index < len(q.options) else "")
+        if key in have or len(q.options) != 4 or not 0 <= q.correct_index < 4:
             continue
         src = get_source(db, topic, best_ev(evs or [], q.evidence), files or {}, storage) if evs and storage else None
         db.add(QuestionBank(topic_id=topic.id, level=level, text=q.text, options=list(q.options), correct_index=q.correct_index,
                             explanation=q.explanation, source_id=src.id if src else None))
-        have.add(q.text)
+        have.add(key)
         added += 1
     db.flush()
     return added

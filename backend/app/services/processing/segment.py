@@ -172,7 +172,7 @@ def split_questions(text: str) -> list[tuple[str, int | None]]:
     return out
 
 
-def match_topic(text: str, topics: list[tuple[str, set[str]]], min_overlap: int = 2) -> int | None:
+def match_topic(text: str, topics: list[tuple[str, set[str]]], min_overlap: int = 2, min_ratio: float = 0.0) -> int | None:
     """topics: [(id-less title, keyword stems)] -> index of best topic by keyword overlap."""
     toks = {stem(w) for w in content_tokens(text)}
     best, best_n = None, 0
@@ -180,7 +180,7 @@ def match_topic(text: str, topics: list[tuple[str, set[str]]], min_overlap: int 
         n = len(toks & kw)
         if n > best_n:
             best, best_n = i, n
-    return best if best is not None and best_n >= min_overlap else None
+    return best if best is not None and best_n >= min_overlap and best_n / max(len(toks), 1) >= min_ratio else None
 
 
 # ---- syllabus -------------------------------------------------------------------------------

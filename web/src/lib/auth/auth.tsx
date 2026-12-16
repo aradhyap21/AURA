@@ -49,6 +49,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     userRef.current = u;
     tokenRef.current = token;
     setUser(u);
+    if (u) setSignedOut(false); // any applied session (e.g. after Google OAuth) ends the explicit-sign-out state
   }, []);
 
   // Token getter is registered synchronously so children's first requests are authorised.

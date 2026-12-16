@@ -15,7 +15,7 @@
   --hot-bg: #fbebd3;
   --bad: #c2412d;
   --bad-bg: #fbe4de;
-  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-display-face: var(--font-fraunces), Georgia, serif;
 }
 
 .dark {
@@ -31,7 +31,7 @@
   --hot-bg: #2b2117;
   --bad: #ff7a6b;
   --bad-bg: #2d1a19;
-  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-display-face: var(--font-space-grotesk), system-ui, sans-serif;
 }
 
 @theme inline {
@@ -68,7 +68,15 @@
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
   --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-display);
+  --font-display: var(--font-display-face);
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--line);
+  }
 }
 
 body {

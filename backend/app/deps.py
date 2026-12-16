@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from . import models as m
 from .auth import AuthUser, authenticate
 from .config import Settings
-from .errors import not_found
+from .errors import ApiError, not_found
 from .services.ai.base import AIProvider
 from .services.processing.pipeline import ProcessingManager
 from .services.storage import Storage
@@ -93,3 +93,34 @@ def owned_source(db: Session, user: m.User, source_id: str) -> m.Source:
         raise not_found()
     owned_file(db, user, src.file_id)
     return src
+
+
+async def json_body(request: Request) -> dict | None:
+    """The request body as a dict, or None when it is missing, malformed or not an object."""
+    try:
+        b = await request.json()
+    except Exception:  # noqa: BLE001
+        return None
+    return b if isinstance(b, dict) else None
+
+
+def owned_quiz(db: Session, user: m.User, quiz_id: str, message: str | None = None) -> m.QuizSession:
+    q = db.get(m.QuizSession, quiz_id)
+    if q is None or q.user_id != user.id:
+        raise ApiError(404, "not_found", message or "We could not find that.")
+    return q
+
+
+def owned_written(db: Session, user: m.User, written_id: str) -> m.WrittenSession:
+    w = db.get(m.WrittenSession, written_id)
+    if w is None or w.user_id != user.id:
+        raise not_found()
+    return w
+
+
+def owned_plan(db: Session, user: m.User, plan_id: str) -> m.Plan:
+    p = db.get(m.Plan, plan_id)
+    if p is None:
+        raise not_found()
+    owned_subject(db, user, p.subject_id)
+    return p

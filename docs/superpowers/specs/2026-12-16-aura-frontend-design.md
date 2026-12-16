@@ -2,6 +2,7 @@
 
 **Date:** 2026-12-16
 **Status:** Draft, awaiting approval
+**Scope of this project:** the Next.js frontend, built against a **mock API** (§5.1). The real backend is a separate, later design.
 **Mockups:** `docs/superpowers/specs/aura-frontend-mockups/` (01 visual direction, 02 quiz, 03 upload and topic page, 04 landing page). Open them in a browser. They are the visual reference for this document.
 
 ---
@@ -212,7 +213,27 @@ The current backend has only `POST /api/v1/analyze` (single file → topics). Ev
 
 **Data access** *(design call)*: the browser uses Supabase **only for sign-in and file upload to private storage**. All reads and writes of app data go through FastAPI, which owns the database schema and migrations. Row-level security is still enabled on every table as a second line of defence.
 
-**The frontend can be built first against a mocked API** that uses the shapes above, so frontend and backend work can proceed in parallel.
+### 5.1 Mock API (in scope)
+
+This project builds the frontend against a **mock API**, not the real backend.
+- The mock implements every endpoint in the table above with the same request and response shapes, behind one typed API client. Switching to the real FastAPI later means changing a base URL or config, not the screens.
+- It ships with realistic seed data. At minimum, one complete subject ("Operating Systems": ~18 topics across priorities, sources with slide images and diagram captions, past-paper questions, a syllabus with units, and question pools for levels 1 to 4).
+- It simulates the parts that matter for UX: processing that advances over time (per-file stages, including one failure), quiz level changes and misconceptions following §4.4, written-answer marking, the plan, and streamed Ask AURA replies (canned).
+- Data persists for the session per user, so state survives reloads.
+- Sign-in uses real Supabase Auth if it's configured, with a local "demo login" fallback so the site runs with no external accounts.
+- The quiz, placement and status rules in §4.4 live in **one shared, unit-tested module**, so the later backend can port the exact same rules.
+
+### 5.2 Usage limits (agreed)
+
+| Limit | Value |
+|---|---|
+| Subjects per student | 10 |
+| Files per subject | 30 |
+| Pages/slides per subject | 300 |
+| File size | 50 MB |
+| Ask AURA messages per day | 50 *(design call; adjustable)* |
+
+The UI shows the student's usage near each limit (e.g. "27 / 30 files"). Hitting a limit gives a clear, friendly message, never a raw error. The mock API enforces these limits so the messages can be built and tested.
 
 ---
 
@@ -233,7 +254,6 @@ The current backend has only `POST /api/v1/analyze` (single file → topics). Ev
 - Component library details beyond shadcn/ui, icons (e.g. Lucide), and animation (subtle only).
 - State and data fetching approach (e.g. TanStack Query or server components).
 - Polling vs Supabase Realtime for processing status.
-- Email provider for "your subject is ready".
 - Final landing-page copy (the mockup copy is a starting point).
 - Empty, loading and error states for every screen, styled in the same system.
 - Analytics (privacy-respecting, optional).

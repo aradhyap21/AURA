@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from .. import clock
 from .. import models as m
-from ..deps import current_user, get_db, get_provider, json_body, owned_topic
+from ..deps import JsonBody, as_dict, current_user, get_db, get_provider, owned_topic
 from ..errors import ApiError, invalid
 from ..services.ai.base import AIProvider
 from ..services.ai.heuristic import HeuristicProvider
@@ -19,6 +19,7 @@ from ..services.learning.limits import LIMITS, rejection_message
 from ..services.text import content_tokens, stem
 
 router = APIRouter()
+MAX_QUESTION_CHARS = 2000
 
 
 def count_ask(db: Session, user_id: str) -> None:
@@ -52,13 +53,15 @@ def is_general(t: m.Topic, question: str, context: str) -> bool:
 
 
 @router.post("/topics/{topic_id}/ask")
-async def ask(topic_id: str, request: Request, user: m.User = Depends(current_user), db: Session = Depends(get_db),
+def ask(topic_id: str, body: JsonBody, user: m.User = Depends(current_user), db: Session = Depends(get_db),
               provider: AIProvider = Depends(get_provider)):
     topic = owned_topic(db, user, topic_id)
-    body = await json_body(request) or {}
+    body = as_dict(body) or {}
     question = body.get("question").strip() if isinstance(body.get("question"), str) else ""
     if not question:
         raise invalid("Type a question first.")
+    if len(question) > MAX_QUESTION_CHARS:
+        raise invalid(f"Keep your question under {MAX_QUESTION_CHARS:,} characters.")
     strict = body.get("strict") is True
     count_ask(db, user.id)  # counted before streaming
     context = topic_context(topic)

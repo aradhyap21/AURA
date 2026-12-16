@@ -34,7 +34,9 @@ def list_files(subject_id: str, user: m.User = Depends(current_user), db: Sessio
     return [file_view(f) for f in sub.files]
 
 
-@router.post("/subjects/{subject_id}/files", response_model=s.UploadResponse, status_code=201)
+# At most filesPerSubject file parts (and as many role fields) per request: more is refused while parsing, before spooling.
+@router.post("/subjects/{subject_id}/files", response_model=s.UploadResponse, status_code=201,
+             form_limits={"max_files": LIMITS["filesPerSubject"], "max_fields": LIMITS["filesPerSubject"] + 5})
 def upload_files(subject_id: str, response: Response, background: BackgroundTasks,
                  file: list[UploadFile] = File(default=[]), role: list[str] = Form(default=[]),
                  user: m.User = Depends(current_user), db: Session = Depends(get_db),
@@ -47,7 +49,7 @@ def upload_files(subject_id: str, response: Response, background: BackgroundTask
     accepted: list[m.SubjectFile] = []
     rejected: list[s.UploadRejection] = []
     for i, up in enumerate(file):
-        name = (up.filename or "file").replace("\\", "/").rsplit("/", 1)[-1] or "file"
+        name = ((up.filename or "file").replace("\\", "/").rsplit("/", 1)[-1] or "file")[-300:]
         size = _size(up)  # size check happens before anything is read into memory
         rej = check_file(name, size, count)
         if rej:

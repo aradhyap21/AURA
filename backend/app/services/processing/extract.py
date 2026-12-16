@@ -7,9 +7,17 @@ from __future__ import annotations
 import io
 import math
 import re
+import time
+import zipfile
 
 KB = 1024
 GENERIC_ERROR = "We couldn't open this file. It may be damaged or password-protected."
+TOO_COMPLEX = "This file is too large or complex to read."
+MAX_PDF_PAGES = 300  # the per-subject page cap
+MAX_OCR_PAGES = 100
+MAX_UNZIPPED_BYTES = 200 * KB * KB
+MAX_ZIP_RATIO = 100
+DEFAULT_TIMEOUT_S = 300.0
 SCAN_ERROR = "We couldn't read this scan. The pages may be too blurry, or text reading (OCR) is not available."
 
 
@@ -17,6 +25,28 @@ class ExtractionError(Exception):
     def __init__(self, message: str = GENERIC_ERROR):
         super().__init__(message)
         self.message = message
+
+
+class Budget:
+    """A per-file time budget, checked between pages and slides."""
+
+    def __init__(self, seconds: float = DEFAULT_TIMEOUT_S):
+        self.deadline = time.monotonic() + seconds
+
+    def check(self) -> None:
+        if time.monotonic() > self.deadline:
+            raise ExtractionError(TOO_COMPLEX)
+
+
+def check_zip(data: bytes) -> None:
+    """docx and pptx are zips: refuse zip bombs (huge total size or an extreme compression ratio) before parsing."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            total = sum(i.file_size for i in z.infolist())
+    except zipfile.BadZipFile as e:
+        raise ExtractionError() from e
+    if total > MAX_UNZIPPED_BYTES or total > MAX_ZIP_RATIO * max(1, len(data)):
+        raise ExtractionError(TOO_COMPLEX)
 
 
 def kind_of(name: str) -> str:
@@ -59,9 +89,10 @@ def _mark_headings(text: str) -> str:
 
 
 def _clean(text: str) -> str:
+    """Drops URLs and control characters; keeps accented and non-Latin text."""
     text = re.sub(r"https?://\S+", "", text)
-    text = re.sub(r"[ \t]+", " ", text)
-    text = re.sub(r"[^\x20-\x7E\n]", " ", text)
+    text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u200b-\u200f\u2028\u2029\ufeff]", " ", text)
+    text = re.sub(r"[^\S\n]+", " ", text)  # runs of spaces, tabs and unusual spaces
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
@@ -69,20 +100,29 @@ def _chunk(locator: str, short: str, text: str, page: int | None = None) -> dict
     return {"locator": locator, "short": short, "page": page, "text": text}
 
 
-def extract_pdf(data: bytes) -> tuple[list[dict], int]:
+def extract_pdf(data: bytes, budget: Budget | None = None) -> tuple[list[dict], int]:
     import pdfplumber
 
+    budget = budget or Budget()
     chunks, pages = [], 0
     try:
         with pdfplumber.open(io.BytesIO(data)) as pdf:
-            pages = len(pdf.pages)
+            pages = len(pdf.pages)  # read first: a huge file is refused before any page is parsed
+            if pages > MAX_PDF_PAGES:
+                raise ExtractionError(TOO_COMPLEX)
             for i, page in enumerate(pdf.pages, 1):
+                budget.check()
                 t = _clean(page.extract_text() or "")
                 if t:
                     chunks.append(_chunk(f"page {i}", f"p{i}", _mark_headings(t), i))
+    except ExtractionError:
+        raise
     except Exception as e:  # noqa: BLE001
         raise ExtractionError() from e
     if sum(len(c["text"].split()) for c in chunks[:3]) < 50 and sum(len(c["text"].split()) for c in chunks) < 50:
+        if pages > MAX_OCR_PAGES:
+            raise ExtractionError(TOO_COMPLEX)
+        budget.check()
         return _ocr_pdf(data, pages), pages  # scanned
     return chunks, pages
 
@@ -100,13 +140,16 @@ def _ocr_pdf(data: bytes, pages: int) -> list[dict]:
     return [_chunk(f"page {i}", f"p{i}", _mark_headings(b), i) for i, b in enumerate(blocks, 1)]
 
 
-def extract_pptx(data: bytes) -> tuple[list[dict], int]:
+def extract_pptx(data: bytes, budget: Budget | None = None) -> tuple[list[dict], int]:
     from pptx import Presentation
 
+    budget = budget or Budget()
     try:
+        check_zip(data)
         prs = Presentation(io.BytesIO(data))
         chunks = []
         for i, slide in enumerate(prs.slides, 1):
+            budget.check()
             lines = []
             title = slide.shapes.title.text.strip() if slide.shapes.title is not None and slide.shapes.title.text else ""
             if title:
@@ -126,25 +169,34 @@ def extract_pptx(data: bytes) -> tuple[list[dict], int]:
             if text:
                 chunks.append(_chunk(f"slide {i}", f"s{i}", text, i))
         return chunks, len(prs.slides)
+    except ExtractionError:
+        raise
     except Exception as e:  # noqa: BLE001
         raise ExtractionError() from e
 
 
-def extract_docx(data: bytes) -> tuple[list[dict], int]:
+def extract_docx(data: bytes, budget: Budget | None = None) -> tuple[list[dict], int]:
     from docx import Document
 
+    budget = budget or Budget()
     try:
+        check_zip(data)
         doc = Document(io.BytesIO(data))
+    except ExtractionError:
+        raise
     except Exception as e:  # noqa: BLE001
         raise ExtractionError() from e
     lines: list[str] = []
-    for p in doc.paragraphs:
+    for n, p in enumerate(doc.paragraphs):
+        if n % 200 == 0:
+            budget.check()
         t = p.text.strip()
         if not t:
             continue
         style = (p.style.name if p.style is not None else "").lower()
         lines.append(f"# {t}" if style.startswith("heading") or style == "title" else t)
     for table in doc.tables:
+        budget.check()
         for row in table.rows:
             r = " | ".join(c.text.strip() for c in row.cells if c.text.strip())
             if r:
@@ -200,10 +252,16 @@ def _sectioned(text: str, target_words: int = 220) -> list[dict]:
     return chunks
 
 
-def extract(kind: str, data: bytes) -> tuple[list[dict], int]:
-    """Returns (chunks, real page/slide count; 0 when the format has no pages)."""
-    fn = {"pdf": extract_pdf, "pptx": extract_pptx, "docx": extract_docx, "txt": extract_txt, "image": extract_image}[kind]
-    chunks, pages = fn(data)
+def extract(kind: str, data: bytes, timeout_s: float = DEFAULT_TIMEOUT_S) -> tuple[list[dict], int]:
+    """Returns (chunks, real page/slide count; 0 when the format has no pages). Raises ExtractionError over the time budget."""
+    budget = Budget(timeout_s)
+    if kind in ("pdf", "pptx", "docx"):
+        fn = {"pdf": extract_pdf, "pptx": extract_pptx, "docx": extract_docx}[kind]
+        chunks, pages = fn(data, budget)
+    else:
+        fn = {"txt": extract_txt, "image": extract_image}[kind]
+        chunks, pages = fn(data)
+    budget.check()
     if sum(len(c["text"].split()) for c in chunks) < 8:
         raise ExtractionError("We couldn't find any readable text in this file.")
     return chunks, pages

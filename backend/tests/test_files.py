@@ -43,8 +43,10 @@ def test_no_file_is_400(client):
 def test_thirty_file_limit_and_page_cap(client):
     sid = new_subject(client)
     t = b"Deadlock needs four conditions to hold at once. " * 5
-    r = upload(client, sid, [(f"f{i}.txt", t, "material") for i in range(31)])
-    assert r.status_code == 207 and len(r.json()["accepted"]) == 30
+    r = upload(client, sid, [(f"f{i}.txt", t, "material") for i in range(30)])
+    assert r.status_code == 201 and len(r.json()["accepted"]) == 30
+    r = upload(client, sid, [("one-more.txt", t, "material")])
+    assert r.status_code == 207 and r.json()["accepted"] == []
     assert r.json()["rejected"][0]["reason"] == "A subject can hold up to 30 files."
     sid2 = new_subject(client)
     # 15 MB of pdf is estimated at 154 pages; two of them exceed 300

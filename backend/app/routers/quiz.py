@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from .. import models as m
 from .. import schemas as s
-from ..deps import current_user, get_db, get_provider, json_body, owned_quiz, owned_topic
+from ..deps import JsonBody, as_dict, current_user, get_db, get_provider, owned_quiz, owned_topic
 from ..errors import invalid
 from ..services.ai.base import AIProvider
 from ..services.learning import quiz as q
@@ -20,11 +20,10 @@ def _out(model: s.Camel, status: int = 200) -> JSONResponse:
 
 
 @router.post("/topics/{topic_id}/quizzes", response_model=s.QuizSession)
-async def start_quiz(topic_id: str, request: Request, user: m.User = Depends(current_user), db: Session = Depends(get_db),
+def start_quiz(topic_id: str, body: JsonBody, user: m.User = Depends(current_user), db: Session = Depends(get_db),
                      provider: AIProvider = Depends(get_provider)):
     topic = owned_topic(db, user, topic_id)
-    body = await json_body(request) or {}
-    mode = body.get("mode")
+    mode = (as_dict(body) or {}).get("mode")
     if mode not in ("quiz", "placement"):
         raise invalid("Choose a quiz or a placement test.")
     qs, created = q.start_session(db, user, topic, mode, provider)
@@ -46,10 +45,10 @@ def get_quiz(quiz_id: str, user: m.User = Depends(current_user), db: Session = D
 
 
 @router.post("/quizzes/{quiz_id}/answers", response_model=s.AnswerResult)
-async def answer(quiz_id: str, request: Request, user: m.User = Depends(current_user), db: Session = Depends(get_db),
+def answer(quiz_id: str, body: JsonBody, user: m.User = Depends(current_user), db: Session = Depends(get_db),
                  provider: AIProvider = Depends(get_provider)):
     qs = owned_quiz(db, user, quiz_id, "We could not find that quiz.")
-    body = await json_body(request)
+    body = as_dict(body)
     if not body or not isinstance(body.get("questionId"), str):
         raise invalid("Choose an answer and how sure you are.")
     return q.submit_answer(db, user, qs, db.get(m.Topic, qs.topic_id), body, provider)

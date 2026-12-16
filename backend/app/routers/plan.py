@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import models as m
 from .. import schemas as s
-from ..deps import current_user, get_db, json_body, owned_plan, owned_subject
+from ..deps import JsonBody, as_dict, current_user, get_db, owned_plan, owned_subject
 from ..errors import invalid
 from ..services.learning.plan import PlanInputTopic, build_plan
 from ..services.learning.rules import topic_status
@@ -31,9 +31,9 @@ def get_plan(subject_id: str, user: m.User = Depends(current_user), db: Session 
 
 
 @router.post("/subjects/{subject_id}/plan", response_model=s.Plan, status_code=201)
-async def create_plan(subject_id: str, request: Request, user: m.User = Depends(current_user), db: Session = Depends(get_db)):
+def create_plan(subject_id: str, body: JsonBody, user: m.User = Depends(current_user), db: Session = Depends(get_db)):
     sub = owned_subject(db, user, subject_id)
-    body = await json_body(request) or {}
+    body = as_dict(body) or {}
     minutes = body.get("minutes")
     if isinstance(minutes, bool) or not isinstance(minutes, (int, float)) or minutes != minutes or abs(minutes) == float("inf"):
         raise invalid("Tell us how many minutes you have.")
@@ -57,9 +57,9 @@ async def create_plan(subject_id: str, request: Request, user: m.User = Depends(
 
 
 @router.patch("/plans/{plan_id}", response_model=s.Plan)
-async def update_plan(plan_id: str, request: Request, user: m.User = Depends(current_user), db: Session = Depends(get_db)):
+def update_plan(plan_id: str, body: JsonBody, user: m.User = Depends(current_user), db: Session = Depends(get_db)):
     plan = owned_plan(db, user, plan_id)
-    body = await json_body(request) or {}
+    body = as_dict(body) or {}
     ids = [x.id for x in plan.steps]
     order, steps = body.get("order"), body.get("steps", [])
     if (not isinstance(order, list) or len(order) != len(ids) or len(set(map(str, order))) != len(ids)

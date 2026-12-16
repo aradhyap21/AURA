@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from uuid import uuid4
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -209,6 +209,11 @@ class TopicProgressRow(Base):
 
 class QuizSession(Base):
     __tablename__ = "quiz_sessions"
+    __table_args__ = (
+        # at most one active session per (user, topic): a concurrent second start hits this and resumes the first
+        Index("uq_quiz_active", "user_id", "topic_id", unique=True,
+              sqlite_where=text("finished = 0"), postgresql_where=text("finished = false")),
+    )
     id: Mapped[str] = mapped_column(String(40), primary_key=True, default=new_id)
     topic_id: Mapped[str] = fk("topics")
     user_id: Mapped[str] = mapped_column(String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True)
@@ -226,8 +231,9 @@ class QuizSession(Base):
 
 
 class QuizAnswer(Base):
-    """One row per answer. A question may repeat inside a session once the pool cycles (R6), so no unique key."""
+    """One row per answer. A question may repeat inside a session once the pool cycles (R6), so (session, position) is the key."""
     __tablename__ = "quiz_answers"
+    __table_args__ = (UniqueConstraint("session_id", "position", name="uq_answer_position"),)
     id: Mapped[str] = mapped_column(String(40), primary_key=True, default=new_id)
     session_id: Mapped[str] = fk("quiz_sessions")
     question_id: Mapped[str] = mapped_column(String(40))

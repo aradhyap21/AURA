@@ -16,6 +16,7 @@ from ..text import Terms, content_tokens, norm_title, stem, title_similarity
 from .generation import generate_for_topic
 from .segment import Draft, match_topic, parse_syllabus, segment, semantic_topics, split_questions
 
+BUILD_STAGE = "diagrams"  # non-final stage of a file whose subject is being rebuilt; its text already counts
 PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 _LEVELS = ["low", "medium", "high"]
 
@@ -41,7 +42,7 @@ def _assign_priorities(drafts: list[Draft], past_counts: list[int]) -> list[str]
 
 def rebuild_subject(db: Session, subject: Subject, provider: AIProvider, storage: Storage) -> bool:
     """Returns True when the topic list changed (ranking_version was bumped)."""
-    files = [f for f in subject.files if f.stage == "done" and f.chunks_json]
+    files = [f for f in subject.files if f.stage in ("done", BUILD_STAGE) and f.chunks_json]
     files_by_id = {f.id: f for f in subject.files}
     materials = [f for f in files if f.role == "material"]
     papers = [f for f in files if f.role == "past_paper"]

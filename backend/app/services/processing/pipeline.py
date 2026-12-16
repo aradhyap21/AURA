@@ -9,15 +9,16 @@ from typing import Callable
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from ...models import Subject, SubjectFile
+from ...models import Subject, SubjectFile, Topic
 from ..ai.base import AIProvider
 from ..storage import Storage
-from .extract import ExtractionError, GENERIC_ERROR, estimate_pages, extract
-from .rebuild import rebuild_subject
+from .extract import DEFAULT_TIMEOUT_S, ExtractionError, GENERIC_ERROR, estimate_pages, extract
+from .rebuild import BUILD_STAGE, rebuild_subject
 from .segment import parse_syllabus, split_questions
 
 log = logging.getLogger("aura.processing")
 UNFINISHED = ("queued", "extracting", "ocr", "diagrams")
+BUILD_ERROR = "We read this file but couldn't build topics. Retry."
 
 
 def _stage(db: Session, f: SubjectFile, stage: str, detail: str, progress: tuple[int, int] | None = None) -> None:
@@ -36,8 +37,10 @@ def _done_detail(f: SubjectFile, text: str) -> str:
 
 
 class ProcessingManager:
-    def __init__(self, sessions: sessionmaker, storage: Storage, provider_factory: Callable[[], AIProvider], workers: int):
+    def __init__(self, sessions: sessionmaker, storage: Storage, provider_factory: Callable[[], AIProvider], workers: int,
+                 timeout_s: float = DEFAULT_TIMEOUT_S):
         self.sessions, self.storage, self.provider_factory = sessions, storage, provider_factory
+        self.timeout_s = timeout_s
         self.workers = workers
         self.pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="aura-worker") if workers > 0 else None
         self._locks: dict[str, threading.Lock] = {}
@@ -63,9 +66,15 @@ class ProcessingManager:
     def requeue_unfinished(self) -> int:
         with self.sessions() as db:
             ids = list(db.scalars(select(SubjectFile.id).where(SubjectFile.stage.in_(UNFINISHED))))
+            # subjects with finished files but no topics: a rebuild was lost (crash between "done" and the rebuild)
+            has_topics = select(Topic.id).where(Topic.subject_id == SubjectFile.subject_id).exists()
+            lost = list(db.scalars(select(SubjectFile.subject_id).where(
+                SubjectFile.stage == "done", SubjectFile.chunks_json.is_not(None), ~has_topics).distinct()))
         for i in ids:
             self.submit(i)
-        return len(ids)
+        for sid in lost:
+            self.submit_rebuild(sid)
+        return len(ids) + len(lost)
 
     def shutdown(self) -> None:
         if self.pool:
@@ -93,29 +102,43 @@ class ProcessingManager:
         _stage(db, f, "extracting", "Extracting text")
         if not f.storage_path or not self.storage.exists(f.storage_path):
             raise ExtractionError()
-        data = self.storage.read_bytes(f.storage_path)
-        try:
-            if f.kind == "image":
-                _stage(db, f, "ocr", "Reading text from the image (OCR)")
-            chunks, pages = extract(f.kind, data)
-        except ExtractionError as e:
-            f.stage, f.detail, f.error = "failed", "Failed", e.message
-            f.progress_done = f.progress_total = None
-            db.commit()
-            return
-        # diagrams stage: only with a vision provider; the offline provider has none, so it is skipped
-        f.chunks_json = chunks
-        if pages:
-            f.pages = pages
+        if not f.chunks_json:  # a retry after a failed rebuild already has its text: skip reading the file again
+            data = self.storage.read_bytes(f.storage_path)
+            try:
+                if f.kind == "image":
+                    _stage(db, f, "ocr", "Reading text from the image (OCR)")
+                chunks, pages = extract(f.kind, data, self.timeout_s)
+            except ExtractionError as e:
+                f.stage, f.detail, f.error = "failed", "Failed", e.message
+                f.progress_done = f.progress_total = None
+                db.commit()
+                return
+            f.chunks_json = chunks
+            if pages:
+                f.pages = pages
+        chunks = f.chunks_json
         text = "\n".join(c["text"] for c in chunks)
-        f.stage, f.detail = "done", _done_detail(f, text)
-        f.progress_done = f.progress_total = None
-        db.commit()
+        done_detail = _done_detail(f, text)
+        # Not "done" yet: the file stays in a non-final stage until the subject's topics exist.
+        _stage(db, f, BUILD_STAGE, "Building topics")
         subject = db.get(Subject, f.subject_id)
         if subject is not None:
-            with self._lock(subject.id):
-                db.refresh(subject)
-                rebuild_subject(db, subject, self.provider_factory(), self.storage)
+            try:
+                with self._lock(subject.id):
+                    db.refresh(subject)
+                    rebuild_subject(db, subject, self.provider_factory(), self.storage)
+            except Exception:  # noqa: BLE001
+                log.exception("rebuild failed after extracting file %s", f.id)
+                db.rollback()
+                f = db.get(SubjectFile, f.id)
+                if f is not None:  # keeps chunks_json, so Retry only rebuilds
+                    f.stage, f.detail, f.error = "failed", "Failed", BUILD_ERROR
+                    f.progress_done = f.progress_total = None
+                    db.commit()
+                return
+        f.stage, f.detail = "done", done_detail
+        f.progress_done = f.progress_total = None
+        db.commit()
 
     # -- rebuild only (after a file was deleted) ---------------------------------------------
     def submit_rebuild(self, subject_id: str, background=None) -> None:

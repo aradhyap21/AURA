@@ -48,4 +48,4 @@ def get_source_image(source_id: str, request: Request, t: str | None = None, db:
     if path is None:
         raise not_found()
     return FileResponse(path, media_type=MEDIA.get(path.suffix.lower(), "application/octet-stream"),
-                        headers={"Cache-Control": "private, max-age=3600"})
+                        headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"})

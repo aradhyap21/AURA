@@ -16,7 +16,7 @@ slide page chapter lecture however therefore thus etc eg ie via per upon within 
 """.split())
 
 _SENT_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(\[])")
-_WORD = re.compile(r"[A-Za-z][A-Za-z0-9'\-]*")
+_WORD = re.compile(r"[^\W\d_][\w'\-]*")
 
 
 def split_sentences(text: str) -> list[str]:

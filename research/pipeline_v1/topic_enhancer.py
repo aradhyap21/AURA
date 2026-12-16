@@ -5,19 +5,15 @@ structured notes and a comprehensive summary with full content coverage.
 """
 
 import re
-from openai import OpenAI
+from nim_client import get_client
 
-_CLIENT = OpenAI(
-    base_url="https://integrate.api.nvidia.com/v1",
-    api_key="REDACTED_NVIDIA_API_KEY",
-)
 
 _CHUNK_SIZE = 4000
 _MAX_CHUNKS = 5
 
 
 def _call_model(prompt: str, max_tokens: int = 2000) -> str:
-    completion = _CLIENT.chat.completions.create(
+    completion = get_client().chat.completions.create(
         model="meta/llama-3.1-8b-instruct",
         messages=[{"role": "user", "content": prompt}],
         temperature=0.3,

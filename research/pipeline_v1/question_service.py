@@ -4,17 +4,13 @@ questions for any topic at any difficulty level.
 """
 
 import re
-from openai import OpenAI
+from nim_client import get_client
 from adaptive_engine import BLOOM_LEVELS
 
-_CLIENT = OpenAI(
-    base_url="https://integrate.api.nvidia.com/v1",
-    api_key="REDACTED_NVIDIA_API_KEY",
-)
 
 
 def _call_model(prompt: str, max_tokens: int = 2000) -> str:
-    completion = _CLIENT.chat.completions.create(
+    completion = get_client().chat.completions.create(
         model="meta/llama-3.1-8b-instruct",
         messages=[{"role": "user", "content": prompt}],
         temperature=0.5,

@@ -22,23 +22,23 @@ export default function SubjectPage({ params }: { params: Promise<{ subjectId: s
   const plan = usePlan(subjectId);
   const { view: data, stale, refresh } = useStableRanking(topics.data);
   const qc = useQueryClient();
-  // Files finishing processing can add topics or bump the ranking, so refresh topics whenever the files poll lands.
-  const filesUpdatedAt = files.dataUpdatedAt;
+  // Files finishing processing can add topics or bump the ranking, so refresh topics when the number of done files changes.
+  const doneCount = files.data?.filter((f) => f.stage === "done").length;
   useEffect(() => {
-    if (filesUpdatedAt) void qc.invalidateQueries({ queryKey: ["topics", subjectId] });
-  }, [filesUpdatedAt, qc, subjectId]);
+    if (doneCount !== undefined) void qc.invalidateQueries({ queryKey: ["topics", subjectId] });
+  }, [doneCount, qc, subjectId]);
   const [view, setView] = useState<"priority" | "unit">("priority");
 
   const countdown = subject.data ? examCountdown(subject.data.examDate, new Date()) : null;
   const header = (
     <AppHeader
       crumbs={[{ label: "My subjects", href: "/app" }, { label: subject.data?.name ?? "Subject" }]}
-      slot={countdown ? <span className="rounded-full bg-hot-bg px-3 py-1 text-xs font-semibold text-hot">{countdown}</span> : undefined}
+      slot={countdown ? <span className="inline-flex items-center gap-1.5 rounded-full bg-hot-bg px-3 py-1 text-xs font-semibold text-ink"><span aria-hidden className="size-2 rounded-full bg-hot" />{countdown}</span> : undefined}
     />
   );
 
-  const error = subject.error ?? topics.error;
-  if (error) return <>{header}<main className="mx-auto max-w-6xl px-4 py-8"><ErrorState error={error} onRetry={() => { void subject.refetch(); void topics.refetch(); }} /></main></>;
+  const error = subject.error ?? topics.error ?? files.error;
+  if (error) return <>{header}<main className="mx-auto max-w-6xl px-4 py-8"><ErrorState error={error} onRetry={() => { void subject.refetch(); void topics.refetch(); void files.refetch(); }} /></main></>;
 
   const fileList = files.data ?? [];
   const loading = !data || !files.data;

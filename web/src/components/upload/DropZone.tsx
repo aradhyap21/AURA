@@ -2,8 +2,9 @@
 
 import { useRef, useState } from "react";
 import { UploadCloud } from "lucide-react";
+import { RejectedList } from "./RejectedList";
 import { Button } from "@/components/ui/button";
-import { checkFile, rejectionMessage, ACCEPTED_EXTENSIONS } from "@/lib/learning/limits";
+import { checkFile, rejectionMessage, ACCEPTED_EXTENSIONS, LIMITS } from "@/lib/learning/limits";
 import { cn } from "@/lib/utils";
 
 export function DropZone({ onFiles, existingCount }: { onFiles: (files: File[]) => void; existingCount: number }) {
@@ -36,7 +37,7 @@ export function DropZone({ onFiles, existingCount }: { onFiles: (files: File[]) 
       >
         <UploadCloud className="size-8 text-accent" aria-hidden />
         <p className="font-medium text-ink">Drag and drop your files here</p>
-        <p className="text-sm text-ink">PDF, PowerPoint, Word, text or JPG/PNG · up to 50 MB each</p>
+        <p className="text-sm text-ink">PDF, PowerPoint, Word, text or JPG/PNG · up to {LIMITS.fileSizeBytes / (1024 * 1024)} MB each</p>
         <Button type="button" variant="outline" onClick={() => inputRef.current?.click()}>Browse files</Button>
         <input
           ref={inputRef}
@@ -48,15 +49,7 @@ export function DropZone({ onFiles, existingCount }: { onFiles: (files: File[]) 
           onChange={(e) => { handle(e.target.files); e.target.value = ""; }}
         />
       </div>
-      {rejected.length > 0 && (
-        <ul role="alert" className="mt-3 space-y-1.5">
-          {rejected.map((r, i) => (
-            <li key={`${r.name}-${i}`} className="rounded-lg bg-bad-bg px-3 py-2 text-sm text-bad">
-              <b>{r.name}</b>: <span>{r.message}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="mt-3"><RejectedList items={rejected.map((r) => ({ name: r.name, reason: r.message }))} /></div>
     </div>
   );
 }

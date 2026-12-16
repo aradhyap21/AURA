@@ -10,8 +10,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-import { FormData as NodeFormData } from 'undici';
-import { File as NodeFile } from 'node:buffer';
+import { setupNodeFormData } from '../helpers/formdata';
 import { advance, setupMockApi } from '../helpers/mockServer';
 import { AuthProvider } from '@/lib/auth/auth';
 import SubjectPage from '@/app/app/subjects/[subjectId]/page';
@@ -30,9 +29,7 @@ const renderSubject = async (id: string) => {
     );
   });
 };
-// jsdom's FormData/File cannot be serialised by Node's fetch, so use Node's own in this suite.
-vi.stubGlobal('FormData', NodeFormData);
-const file = (name: string) => new NodeFile(['hello'], name) as unknown as File;
+const file = setupNodeFormData();
 
 describe('Subject page', () => {
   beforeEach(() => {
@@ -50,7 +47,7 @@ describe('Subject page', () => {
 
   it('by unit shows missing syllabus topics', async () => {
     await renderSubject('sub_os');
-    await userEvent.click(await screen.findByRole('tab', { name: 'By unit' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'By unit' }));
     expect(screen.getByText('Disk scheduling (Unit 5) — No material found')).toBeInTheDocument();
   });
 
@@ -93,5 +90,23 @@ describe('Subject page', () => {
     expect(titles()).toEqual(before);
     fireEvent.click(screen.getByRole('button', { name: /Refresh/ }));
     expect(screen.queryByText('Ranking updated')).not.toBeInTheDocument();
+  });
+
+  it('reorders only after Refresh when the ranking version changes', async () => {
+    const real = await api.listTopics('sub_os');
+    const [a, b] = real.topics.filter((t) => t.priority === 'high');
+    const mk = (version: number, order: typeof real.topics) => ({ ...real, rankingVersion: version, topics: order });
+    const spy = vi.spyOn(api, 'listTopics').mockResolvedValue(mk(1, [a, b]));
+    await renderSubject('sub_os');
+    const titles = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    await screen.findByRole('region', { name: /High priority · 2/ });
+    expect(titles()).toEqual([a.title, b.title]);
+    spy.mockResolvedValue(mk(2, [b, a]));
+    await act(async () => { await client.invalidateQueries({ queryKey: ['topics', 'sub_os'] }); });
+    expect(await screen.findByText('Ranking updated')).toBeInTheDocument();
+    expect(titles()).toEqual([a.title, b.title]);
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(titles()).toEqual([b.title, a.title]);
+    spy.mockRestore();
   });
 });

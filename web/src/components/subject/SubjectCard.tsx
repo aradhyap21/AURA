@@ -12,7 +12,7 @@ export function SubjectCard({ subject, now }: { subject: Subject; now: Date }) {
         <h2 className="font-display text-xl font-bold text-ink">
           <Link href={`/app/subjects/${subject.id}`} className="underline-offset-4 hover:underline">{subject.name}</Link>
         </h2>
-        {countdown && <span className="shrink-0 rounded-full bg-hot-bg px-2.5 py-0.5 text-xs font-semibold text-hot">{countdown}</span>}
+        {countdown && <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-hot-bg px-2.5 py-0.5 text-xs font-semibold text-ink"><span aria-hidden className="size-2 rounded-full bg-hot" />{countdown}</span>}
       </div>
       <p className="flex flex-wrap gap-x-3 text-sm text-ink">
         <span>{counts.strong} strong</span>

@@ -3,12 +3,11 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth/auth";
+import { safeNext } from "@/lib/auth/safeNext";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-
-const safeNext = (n: string | null) => (n && n.startsWith("/") && !n.startsWith("//") ? n : "/app");
 
 function LoginForm() {
   const { user, loading, supabaseEnabled, signInWithGoogle, signInWithEmail, signInDemo } = useAuth();
@@ -18,6 +17,7 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && user) router.replace(next);
@@ -26,8 +26,10 @@ function LoginForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     try {
-      await signInWithEmail(email, password, mode);
+      const r = await signInWithEmail(email, password, mode);
+      if (r === "confirm") setNotice("Check your email to confirm your account, then sign in.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign in. Try again.");
     }
@@ -64,6 +66,7 @@ function LoginForm() {
               <label className="block text-sm text-ink">Password
                 <Input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1" />
               </label>
+              {notice && <p role="status" className="text-sm text-ink">{notice}</p>}
               {error && <p role="alert" className="text-sm text-bad">{error}</p>}
               <Button type="submit" className="w-full bg-accent text-on-accent hover:bg-accent/90">
                 {mode === "signin" ? "Sign in" : "Create account"}

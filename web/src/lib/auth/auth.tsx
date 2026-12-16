@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { setTokenGetter } from "@/lib/api/client";
 import { getSupabase, supabaseEnabled } from "./supabase";
@@ -11,7 +11,9 @@ export interface AuthValue {
   user: AuthUser | null;
   loading: boolean;
   signInWithGoogle(): Promise<void>;
-  signInWithEmail(email: string, password: string, mode: "signin" | "signup"): Promise<void>;
+  signInWithEmail(email: string, password: string, mode: "signin" | "signup"): Promise<"confirm" | void>;
+  /** True after an explicit sign-out, so RequireAuth does not add a `next` redirect. */
+  signedOut: boolean;
   signInDemo(): Promise<void>;
   signOut(): Promise<void>;
   supabaseEnabled: boolean;
@@ -39,6 +41,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const enabled = supabaseEnabled();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [signedOut, setSignedOut] = useState(false);
   const userRef = useRef<AuthUser | null>(null);
   const tokenRef = useRef<string | null>(null);
 
@@ -60,29 +63,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let unsub: (() => void) | undefined;
     let cancelled = false;
     (async () => {
-      const demo = readDemo();
-      if (demo) apply(demo, `demo.${demo.id}`);
-      else if (enabled) {
-        const sb = await getSupabase();
-        const { data } = await sb.auth.getSession();
-        const s = data.session as SbSession | null;
-        apply(fromSession(s), s?.access_token ?? null);
-        const sub = sb.auth.onAuthStateChange((_e, session) => {
-          if (readDemo()) return;
-          const ss = session as SbSession | null;
-          apply(fromSession(ss), ss?.access_token ?? null);
-        });
-        unsub = () => sub.data.subscription.unsubscribe();
+      try {
+        const demo = readDemo();
+        if (demo) apply(demo, `demo.${demo.id}`);
+        else if (enabled) {
+          const sb = await getSupabase();
+          const { data } = await sb.auth.getSession();
+          const s = data.session as SbSession | null;
+          apply(fromSession(s), s?.access_token ?? null);
+          const sub = sb.auth.onAuthStateChange((_e, session) => {
+            if (readDemo()) return;
+            const ss = session as SbSession | null;
+            apply(fromSession(ss), ss?.access_token ?? null);
+          });
+          unsub = () => sub.data.subscription.unsubscribe();
+        }
+      } catch {
+        apply(null, null); // Supabase failed: fall back to signed-out
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      if (!cancelled) setLoading(false);
     })();
     return () => { cancelled = true; unsub?.(); };
   }, [enabled, apply]);
 
   const value = useMemo<AuthValue>(() => ({
-    user, loading, supabaseEnabled: enabled,
+    user, loading, signedOut, supabaseEnabled: enabled,
     async signInDemo() {
       window.localStorage.setItem(DEMO_KEY, JSON.stringify(DEMO_USER));
+      setSignedOut(false);
       apply(DEMO_USER, `demo.${DEMO_USER.id}`);
     },
     async signInWithGoogle() {
@@ -99,13 +108,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (error) throw error;
       const s = data.session as SbSession | null;
       apply(fromSession(s), s?.access_token ?? null);
+      if (mode === "signup" && !s) return "confirm";
+      setSignedOut(false);
     },
     async signOut() {
+      setSignedOut(true);
       try { window.localStorage.removeItem(DEMO_KEY); } catch { /* ignore */ }
       if (enabled) await (await getSupabase()).auth.signOut();
       apply(null, null);
     },
-  }), [user, loading, enabled, apply]);
+  }), [user, loading, signedOut, enabled, apply]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
@@ -117,12 +129,16 @@ export function useAuth(): AuthValue {
 }
 
 export function RequireAuth({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, signedOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const search = useSearchParams().toString();
   useEffect(() => {
-    if (!loading && !user) router.replace("/login?next=" + encodeURIComponent(pathname));
-  }, [loading, user, router, pathname]);
+    if (loading || user || signedOut) return;
+    const hash = typeof window === "undefined" ? "" : window.location.hash;
+    const next = pathname + (search ? `?${search}` : "") + hash;
+    router.replace("/login?next=" + encodeURIComponent(next));
+  }, [loading, user, signedOut, router, pathname, search]);
   if (loading || !user) {
     return (
       <div role="status" aria-label="Loading" className="flex min-h-screen items-center justify-center">

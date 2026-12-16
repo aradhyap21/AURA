@@ -13,7 +13,7 @@ import { useUploader } from "@/components/upload/useUploader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/client";
-import { useCreateSubject, useFiles, useTopics } from "@/lib/api/hooks";
+import { useCreateSubject, useFiles } from "@/lib/api/hooks";
 import { LIMITS } from "@/lib/learning/limits";
 
 export default function NewSubjectPage() {
@@ -28,9 +28,7 @@ export default function NewSubjectPage() {
   const create = useCreateSubject();
   const up = useUploader(subjectId);
   const { data: files } = useFiles(subjectId ?? "");
-  const { data: topics } = useTopics(subjectId ?? "");
   const fileCount = (files?.length ?? 0) + up.pending.length;
-  const hasTopics = (topics?.topics.length ?? 0) > 0;
   const busy = create.isPending || up.uploading;
 
   const submit = async (e: React.FormEvent) => {
@@ -89,11 +87,7 @@ export default function NewSubjectPage() {
           {subjectId ? (
             <>
               <ProcessingPanel subjectId={subjectId} />
-              {hasTopics ? (
-                <Button asChild className="w-full bg-accent text-on-accent hover:bg-accent/90"><Link href={`/app/subjects/${subjectId}`}>Go to subject →</Link></Button>
-              ) : (
-                <Button disabled className="w-full">Go to subject →</Button>
-              )}
+              <Button asChild className="w-full bg-accent text-on-accent hover:bg-accent/90"><Link href={`/app/subjects/${subjectId}`}>Go to subject →</Link></Button>
             </>
           ) : (
             <p className="rounded-2xl border border-line bg-card p-5 text-sm text-ink">Once you create the subject, AURA reads your files here and topics start to appear.</p>

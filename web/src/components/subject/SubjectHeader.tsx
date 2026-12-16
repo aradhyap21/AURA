@@ -26,7 +26,7 @@ export function SubjectHeader({ subjectId, count, files, hasUnits, view, onView 
 }) {
   const tab = (v: "priority" | "unit", label: string) => (
     <button
-      type="button" role="tab" aria-selected={view === v} onClick={() => onView(v)}
+      type="button" aria-pressed={view === v} onClick={() => onView(v)}
       className={`rounded-full px-4 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent ${view === v ? "bg-accent text-on-accent" : "bg-chip text-ink"}`}
     >{label}</button>
   );
@@ -35,7 +35,7 @@ export function SubjectHeader({ subjectId, count, files, hasUnits, view, onView 
       <h1 className="font-display text-3xl font-bold text-ink sm:text-4xl">Start with what&apos;s <em className="text-accent">most likely</em> to come.</h1>
       <p className="text-ink">{count} {count === 1 ? "topic" : "topics"} found across your files, ranked by exam priority.</p>
       <FileChips subjectId={subjectId} files={files} />
-      {hasUnits && <div role="tablist" aria-label="View" className="flex gap-2">{tab("priority", "By priority")}{tab("unit", "By unit")}</div>}
+      {hasUnits && <div role="group" aria-label="View" className="flex gap-2">{tab("priority", "By priority")}{tab("unit", "By unit")}</div>}
     </div>
   );
 }

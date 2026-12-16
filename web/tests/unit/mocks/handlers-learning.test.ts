@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { api } from '@/lib/api/client';
 import { loadState, saveState } from '@/mocks/db';
 import { markWritten } from '@/mocks/quiz';
-import { BASE, clock, useMockApi } from './_server';
+import { BASE, clock, setupMockApi } from './_server';
 import { setNow } from '@/mocks/handlers/context';
 
-useMockApi();
+setupMockApi();
 const PAGING = 'top_paging';
 const words = (n: number, extra = '') => `${extra} ${Array.from({ length: n }, (_, i) => `word${i}`).join(' ')}`.trim();
 

@@ -8,12 +8,12 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-import { useMockApi } from '../helpers/mockServer';
+import { setupMockApi } from '../helpers/mockServer';
 import { AuthProvider } from '@/lib/auth/auth';
 import SubjectsPage from '@/app/app/page';
 import { api } from '@/lib/api/client';
 
-useMockApi('demo-student');
+setupMockApi('demo-student');
 
 const renderPage = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

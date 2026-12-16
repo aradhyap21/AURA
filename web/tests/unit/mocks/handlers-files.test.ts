@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { api } from '@/lib/api/client';
-import { advance, BASE, useMockApi } from './_server';
+import { advance, BASE, setupMockApi } from './_server';
 
-useMockApi();
+setupMockApi();
 const sized = (name: string, size: number) => new File([new Uint8Array(size)], name);
 const MB = 1024 * 1024;
 const raw = async (subjectId: string, items: File[]) => {

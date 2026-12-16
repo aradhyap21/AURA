@@ -72,7 +72,7 @@ Types named below (`Subject`, `TopicsResponse`, ...) are defined in `types.ts`.
 | Method and path | Request | Response |
 |---|---|---|
 | `POST /topics/{id}/written` | none | **201** `WrittenQuestion`. 409 `invalid` if topic level < 5 |
-| `GET /written/{id}` | none | 200 `WrittenQuestion` (resume after reload). Not in `client.ts` yet |
+| `GET /written/{id}` | none | 200 `WrittenQuestion` (resume after reload). `result` is `null` until marked, then the stored `WrittenResult` |
 | `POST /written/{id}/answer` | `{text}` | 200 `WrittenResult` `{score, passed, feedback, progress}`. `passed = score >= PASS_MARK (0.7)` (R8). Idempotent: a repeat submit returns the stored result |
 
 ### Remediation and plan

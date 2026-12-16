@@ -47,6 +47,26 @@
   --color-hot-bg: var(--hot-bg);
   --color-bad: var(--bad);
   --color-bad-bg: var(--bad-bg);
+  /* shadcn semantic names mapped onto AURA tokens so stock shadcn components work unchanged */
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--on-accent);
+  --color-secondary: var(--chip);
+  --color-secondary-foreground: var(--ink);
+  --color-muted-foreground: var(--muted);
+  --color-accent-foreground: var(--on-accent);
+  --color-destructive: var(--bad);
+  --color-border: var(--line);
+  --color-input: var(--line);
+  --color-ring: var(--accent);
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-display);
 }

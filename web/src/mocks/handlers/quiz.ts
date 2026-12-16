@@ -20,6 +20,7 @@ export const quizHandlers = [
     if (b.mode !== 'quiz' && b.mode !== 'placement') return errorResponse(400, 'invalid', 'Choose a quiz or a placement test.');
     return run(() => {
       const existing = activeSession(c.state, c.params.id);
+      if (existing && existing.mode !== b.mode) return errorResponse(409, 'invalid', 'Finish or exit your current quiz first.');
       const q = startSession(c.state, c.params.id, b.mode as 'quiz' | 'placement') as StoredSession;
       c.save();
       return HttpResponse.json(viewSession(q), { status: existing ? 200 : 201 });

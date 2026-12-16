@@ -55,7 +55,7 @@ export function syncFiles(s: UserState, at: Date): boolean {
     if (next.stage !== 'done') continue;
     const hasTopics = s.topics.some((t) => t.subjectId === f.subjectId);
     if (hasTopics) bumped.add(f.subjectId);
-    else if (f.role === 'material') {
+    else if (subjectHasTopics(s.files.filter((x) => x.subjectId === f.subjectId))) {
       const subject = s.subjects.find((x) => x.id === f.subjectId);
       const c = templateTopicsFor(f.subjectId, subject?.name ?? '');
       s.topics.push(...c.topics); s.units.push(...c.units); s.sources.push(...c.sources);

@@ -3,7 +3,7 @@ import type { Subject } from '@/lib/api/types';
 import { LIMITS, rejectionMessage } from '@/lib/learning/limits';
 import { initialProgress, topicStatus } from '@/lib/learning/rules';
 import type { UserState } from '../db';
-import { errorResponse, notFound, ownedSubject, withUser } from './context';
+import { errorResponse, notFound, now, ownedSubject, withUser } from './context';
 
 export function viewSubject(s: UserState, sub: UserState['subjects'][number]): Subject {
   const counts = { strong: 0, weak: 0, inProgress: 0, notTested: 0, topics: 0 };
@@ -72,8 +72,8 @@ export const subjectHandlers = [
     }
     counter += 1;
     const sub = {
-      id: `sub_${Date.now().toString(36)}${counter}`, name, examDate: strOrNull(b.examDate), examType: strOrNull(b.examType),
-      createdAt: new Date().toISOString(),
+      id: `sub_${Math.random().toString(36).slice(2, 8)}${counter}`, name, examDate: strOrNull(b.examDate), examType: strOrNull(b.examType),
+      createdAt: now().toISOString(),
     };
     c.state.subjects.push(sub);
     c.state.rankingVersion[sub.id] = 0;

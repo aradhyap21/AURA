@@ -77,6 +77,16 @@ describe('plan', () => {
     expect(p2.id).not.toBe(p.id);
     expect((await api.getPlan('sub_os'))!.id).toBe(p2.id);
   });
+  it('rejects a PATCH with a duplicate id, an unknown id or a non-boolean done', async () => {
+    const p = await api.createPlan('sub_os', 120);
+    const order = p.steps.map((x) => x.id);
+    const dup = await api.updatePlan(p.id, { steps: [], order: [order[0], order[0], ...order.slice(2)] }).catch((x) => x);
+    expect(dup.status).toBe(400);
+    const unknown = await api.updatePlan(p.id, { steps: [{ id: 'nope', done: true }], order }).catch((x) => x);
+    expect(unknown.status).toBe(400);
+    const nonBool = await api.updatePlan(p.id, { steps: [{ id: order[0], done: 'yes' as never }], order }).catch((x) => x);
+    expect(nonBool.status).toBe(400);
+  });
   it('returns null when there is no plan', async () => {
     expect(await api.getPlan('sub_os')).toBeNull();
   });

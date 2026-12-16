@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" font-family="Helvetica, Arial, sans-serif">
+<title>Process states</title>
+<rect width="640" height="360" fill="#ffffff"/><rect x="0" y="0" width="640" height="8" fill="#0E7C66"/><text x="32" y="54" font-size="26" font-weight="700" fill="#223333">Process states</text>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#223333"/></marker></defs>
+<g font-size="16" text-anchor="middle" fill="#223333"><rect x="30" y="140" width="80" height="44" rx="22" fill="#EFE9DB" stroke="#6E6A60"/><text x="70" y="168">New</text>
+<rect x="190" y="140" width="90" height="44" rx="22" fill="#DDF0EA" stroke="#0E7C66"/><text x="235" y="168">Ready</text>
+<rect x="400" y="140" width="100" height="44" rx="22" fill="#E3E8FA" stroke="#3157D5"/><text x="450" y="168">Running</text>
+<rect x="525" y="140" width="90" height="44" rx="22" fill="#EFE9DB" stroke="#6E6A60"/><text x="570" y="168" font-size="14">Terminated</text>
+<rect x="290" y="270" width="110" height="44" rx="22" fill="#FBEBD3" stroke="#B4530A"/><text x="345" y="298">Waiting</text></g>
+<g stroke="#223333" stroke-width="2" fill="none" marker-end="url(#a)"><path d="M110,162 L188,162"/><path d="M282,152 L398,152"/><path d="M398,174 L282,174"/><path d="M500,162 L523,162"/><path d="M440,186 L380,268"/><path d="M300,268 L240,186"/></g>
+<g font-size="12" fill="#445" text-anchor="middle"><text x="150" y="152">admitted</text><text x="340" y="144">scheduler dispatch</text><text x="340" y="194">interrupt / time slice</text><text x="448" y="236">I/O or event wait</text><text x="226" y="236">I/O complete</text></g>
+</svg>

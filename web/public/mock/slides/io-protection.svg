@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" font-family="Helvetica, Arial, sans-serif">
+<title>I/O, protection and virtualization</title>
+<rect width="640" height="360" fill="#ffffff"/><rect x="0" y="0" width="640" height="8" fill="#0E7C66"/><text x="32" y="54" font-size="26" font-weight="700" fill="#223333">I/O, protection and virtualization</text>
+<g font-size="16" fill="#223333"><text x="40" y="100" font-weight="700">I/O</text><text x="60" y="126">• Polling, interrupt-driven I/O and DMA</text><text x="60" y="150">• DMA moves a block without the CPU per byte</text><text x="40" y="190" font-weight="700">Protection and security</text><text x="60" y="216">• Access matrix: rows = domains, columns = objects</text><text x="60" y="240">• Authentication proves identity, authorization grants access</text><text x="40" y="280" font-weight="700">Virtualization</text><text x="60" y="306">• A hypervisor shares hardware; containers share one kernel</text></g>
+</svg>

@@ -48,13 +48,14 @@ The backend's `CORS_ORIGINS` must include `http://localhost:3000` (the default).
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | web | empty | Optional real sign-in (public values) |
 | `DATABASE_URL` | backend | `sqlite:///./aura.db` | Database |
 | `CORS_ORIGINS` | backend | `http://localhost:3000` | Allowed origins |
-| `ALLOW_DEMO_AUTH` | backend | `true` | `demo.<id>` tokens. **false in production** |
+| `ALLOW_DEMO_AUTH` | backend | `false` | `demo.<id>` tokens. `make dev`, `scripts/dev.sh` and `make test` set it to `true`; running uvicorn by hand needs `ALLOW_DEMO_AUTH=true`. The app will not start with it on while `SUPABASE_JWT_SECRET` is set (unless `ALLOW_DEMO_AUTH_IN_PROD=true`) |
 | `SUPABASE_JWT_SECRET` | backend | empty | Verify Supabase JWTs |
 | `SEED_DEMO_SUBJECT` | backend | `true` | Seed subject for new users |
 | `STORAGE_DIR` | backend | `./storage` | Upload directory |
 | `WORKERS` | backend | `2` | Processing threads |
 | `AI_PROVIDER` | backend | `auto` | `auto`, `nim`, `heuristic` |
 | `NVIDIA_API_KEY` | backend, research | empty | NVIDIA NIM key. Server side only |
-| `IMAGE_SIGNING_SECRET` | backend | random | Signs source image URLs |
+| `IMAGE_SIGNING_SECRET` | backend | random (dev tooling: `dev-insecure-signing-secret`) | Signs source image URLs; a random value breaks old URLs on restart |
+| `MAX_REQUEST_BYTES`, `PROCESSING_TIMEOUT_S` | backend | 200 MB, 300 s | Request size cap, per-file processing budget |
 
 Never commit `.env`.

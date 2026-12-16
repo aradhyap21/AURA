@@ -9,7 +9,7 @@ from backend.app.main import create_app
 
 def make_settings(tmp_path, **kw) -> Settings:
     base = dict(DATABASE_URL=f"sqlite:///{tmp_path / 'test.db'}", STORAGE_DIR=str(tmp_path / "storage"), AI_PROVIDER="heuristic",
-                WORKERS=0, SEED_DEMO_SUBJECT=True, ALLOW_DEMO_AUTH=True, IMAGE_SIGNING_SECRET="test-secret",
+                WORKERS=0, SEED_DEMO_SUBJECT=True, ALLOW_DEMO_AUTH=True, ALLOW_DEMO_AUTH_IN_PROD=True, IMAGE_SIGNING_SECRET="test-secret",
                 SUPABASE_JWT_SECRET="jwt-test-secret", NVIDIA_API_KEY="")
     base.update(kw)
     return Settings(**base)

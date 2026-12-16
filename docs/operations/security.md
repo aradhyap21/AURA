@@ -16,7 +16,7 @@ A NVIDIA NIM key (`nvapi-...`) was hard-coded in `gemini_enhancer.py`, `question
 
 ## Authentication and authorisation
 
-- Bearer tokens on every API call. Production: Supabase JWT, HS256, `aud=authenticated`, `exp` enforced, `sub` = user id. Development: `demo.<id>` tokens, only when `ALLOW_DEMO_AUTH=true`; **must be false in production** because anyone can mint a demo token.
+- Bearer tokens on every API call. Production: Supabase JWT, HS256, `aud=authenticated`, `exp` enforced, `sub` = user id. Development: `demo.<id>` tokens, only when `ALLOW_DEMO_AUTH=true`. The default is **false** (fails closed); `make dev`, `scripts/dev.sh` and the tests turn it on. Anyone can mint a demo token, so the app refuses to start when `ALLOW_DEMO_AUTH=true` and `SUPABASE_JWT_SECRET` are both set, unless `ALLOW_DEMO_AUTH_IN_PROD=true` is set deliberately.
 - Every query is scoped by the authenticated user id. Another user's resource returns 404, never 403, so ids cannot be probed.
 - Source images use short-lived signed URLs (1 hour) bound to the source id.
 - If Supabase Postgres is used, enable row-level security on every table as a second line of defence.

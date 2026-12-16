@@ -71,6 +71,17 @@ describe('Quiz page', () => {
     expect(await screen.findByText('1 / 10')).toBeInTheDocument();
   });
 
+  it('keeps A-D and 1-5 shortcuts working after mouse clicks on the controls', async () => {
+    const s = await start();
+    await renderQuiz(s.id);
+    await screen.findByText('1 / 10');
+    await userEvent.click(screen.getAllByRole('radio')[1]);
+    await userEvent.keyboard('4');
+    expect(screen.getByRole('radio', { name: 'Sure' })).toBeChecked();
+    await userEvent.keyboard('c');
+    expect(screen.getAllByRole('radio')[2]).toBeChecked();
+  });
+
   it('flags a confident wrong answer as a misconception', async () => {
     const s = await start();
     await renderQuiz(s.id);

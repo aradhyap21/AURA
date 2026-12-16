@@ -28,19 +28,29 @@ export default function SettingsPage() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [failed, setFailed] = useState<unknown>(null);
+  const [subjectError, setSubjectError] = useState<unknown>(null);
 
   const confirmSubject = async () => {
     if (!target) return;
-    try { await delSubject.mutateAsync(target.id); } catch (e) { setFailed(e); }
-    setTarget(null);
+    setSubjectError(null);
+    try { await delSubject.mutateAsync(target.id); setTarget(null); } catch (e) { setSubjectError(e); }
+  };
+  const doSignOut = async () => {
+    try { await signOut(); } catch (e) { console.error("sign-out failed", e); }
+    router.replace("/");
   };
   const confirmAccount = async () => {
     try {
       await delAccount.mutateAsync();
-      await signOut();
+    } catch (e) { setFailed(e); setAccountOpen(false); return; }
+    try {
+      await signOut(); // sets the explicit sign-out flag first
+    } catch (e) {
+      console.error("sign-out failed after account deletion", e);
+    } finally {
       qc.clear();
       router.replace("/");
-    } catch (e) { setFailed(e); setAccountOpen(false); }
+    }
   };
 
   return (
@@ -68,7 +78,7 @@ export default function SettingsPage() {
             <dt className="text-muted">Name</dt><dd>{user?.name}</dd>
             <dt className="text-muted">Email</dt><dd>{user?.email}</dd>
           </dl>
-          <Button variant="outline" onClick={async () => { await signOut(); router.replace("/"); }}>Sign out</Button>
+          <Button variant="outline" onClick={() => void doSignOut()}>Sign out</Button>
         </section>
 
         <section aria-labelledby="subjects" className={card}>
@@ -95,12 +105,13 @@ export default function SettingsPage() {
         </section>
       </main>
 
-      <Dialog open={!!target} onOpenChange={(o) => { if (!o) setTarget(null); }}>
+      <Dialog open={!!target} onOpenChange={(o) => { if (!o) { setTarget(null); setSubjectError(null); } }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete {target?.name}?</DialogTitle>
             <DialogDescription>Delete {target?.name}? This removes its files, topics and progress. This can&apos;t be undone.</DialogDescription>
           </DialogHeader>
+          {subjectError != null && <ErrorState error={subjectError} />}
           <DialogFooter>
             <Button variant="outline" onClick={() => setTarget(null)}>Cancel</Button>
             <Button disabled={delSubject.isPending} variant="outline" className="border-2 border-bad" onClick={() => void confirmSubject()}>Delete subject</Button>
@@ -120,7 +131,7 @@ export default function SettingsPage() {
           </label>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAccountOpen(false)}>Cancel</Button>
-            <Button disabled={typed !== "DELETE" || delAccount.isPending} variant="outline" className="border-2 border-bad" onClick={() => void confirmAccount()}>Delete my account</Button>
+            <Button disabled={typed.trim() !== "DELETE" || delAccount.isPending} variant="outline" className="border-2 border-bad" onClick={() => void confirmAccount()}>Delete my account</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

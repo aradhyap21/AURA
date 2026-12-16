@@ -12,10 +12,13 @@ export function defaultHours(now: Date = new Date()): number {
   return Math.min(6, Math.max(1, Math.floor(left * 2) / 2));
 }
 
-export function HoursPicker({ onBuild, pending, label = "Build my plan" }: { onBuild: (minutes: number) => void; pending?: boolean; label?: string }) {
-  const [hours, setHours] = useState<number>(() => defaultHours());
-  const [custom, setCustom] = useState<string>(() => String(defaultHours()));
-  const valid = hours >= 0.25 && hours <= 8;
+export function HoursPicker({ onBuild, pending, label = "Build my plan", initialMinutes }: { onBuild: (minutes: number) => void; pending?: boolean; label?: string; initialMinutes?: number }) {
+  const start = initialMinutes ? initialMinutes / 60 : defaultHours();
+  const [hours, setHours] = useState<number>(start);
+  const [custom, setCustom] = useState<string>(String(start));
+  const inRange = hours >= 0.25 && hours <= 8;
+  const quarter = Math.round(hours * 4) === hours * 4;
+  const valid = inRange && quarter;
   return (
     <section aria-label="How much time do you have?" className="space-y-4 rounded-2xl border border-line bg-card p-6">
       <h2 className="font-display text-xl font-bold text-ink">How much time do you have tonight?</h2>
@@ -37,7 +40,8 @@ export function HoursPicker({ onBuild, pending, label = "Build my plan" }: { onB
           onChange={(e) => { setCustom(e.target.value); const n = Number(e.target.value); if (!Number.isNaN(n)) setHours(n); }}
         />
       </label>
-      {!valid && <p role="alert" className="text-sm text-ink">Choose between 0.25 and 8 hours.</p>}
+      {!inRange && <p role="alert" className="text-sm text-ink">Choose between 0.25 and 8 hours.</p>}
+      {inRange && !quarter && <p role="alert" className="text-sm text-ink">Use quarter-hour steps, e.g. 1.25</p>}
       <Button className="bg-accent text-on-accent hover:bg-accent/90" disabled={!valid || pending} onClick={() => onBuild(Math.round(hours * 60))}>{label}</Button>
     </section>
   );

@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Suspense } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,19 +12,23 @@ vi.mock('next/navigation', () => ({
 import { setupMockApi } from '../helpers/mockServer';
 import { AuthProvider } from '@/lib/auth/auth';
 import RevisePage from '@/app/app/subjects/[subjectId]/revise/page';
+import { api, ApiError } from '@/lib/api/client';
+import userEvent from '@testing-library/user-event';
 import { loadState, saveState } from '@/mocks/db';
 
 setupMockApi('demo-student');
 
 const renderPage = async () => {
+  let r!: ReturnType<typeof render>;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => {
-    render(
+    r = render(
       <QueryClientProvider client={client}><AuthProvider>
         <Suspense fallback={null}><RevisePage params={Promise.resolve({ subjectId: 'sub_os' })} /></Suspense>
       </AuthProvider></QueryClientProvider>,
     );
   });
+  return r;
 };
 
 describe('Revise page', () => {
@@ -56,5 +60,28 @@ describe('Revise page', () => {
     await renderPage();
     expect(await screen.findByText('Nothing weak right now. Nice.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to subject' })).toBeInTheDocument();
+  });
+
+  it('shows the severity pill and keeps ticks across reloads', async () => {
+    window.sessionStorage.clear();
+    const first = await renderPage();
+    await screen.findByRole('heading', { name: 'CPU Scheduling Algorithms' });
+    expect(screen.getAllByText(/^(Critical|Weak|Moderate)$/).length).toBe(1);
+    const box = (await screen.findAllByRole('checkbox'))[0];
+    await userEvent.click(box);
+    expect(box).toBeChecked();
+    first.unmount();
+    await renderPage();
+    await waitFor(async () => expect((await screen.findAllByRole('checkbox'))[0]).toBeChecked());
+  });
+
+  it('shows the error and re-enables the button when starting the re-quiz fails', async () => {
+    await renderPage();
+    const btn = await screen.findByRole('button', { name: /Re-quiz at/ });
+    vi.spyOn(api, 'startQuiz').mockRejectedValueOnce(new ApiError(500, 'server', 'Could not start the quiz.'));
+    await userEvent.click(btn);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not start the quiz.');
+    expect(screen.getByRole('button', { name: /Re-quiz at/ })).toBeEnabled();
+    vi.restoreAllMocks();
   });
 });

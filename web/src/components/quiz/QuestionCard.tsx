@@ -16,11 +16,11 @@ export function QuestionCard({ question, selected, confidence, onSelect, onConfi
     <div className="space-y-5">
       <BloomLadder level={question.level} complete={false} />
       <h1 id="quiz-question" tabIndex={-1} className="font-display text-2xl leading-snug text-ink outline-none focus-visible:outline-2 focus-visible:outline-accent sm:text-3xl">{question.text}</h1>
-      <div role="radiogroup" aria-label="Answer options" className="space-y-2.5">
+      <div data-quiz-keys role="radiogroup" aria-label="Answer options" className="space-y-2.5">
         {question.options.map((o, i) => (
           <OptionButton
             key={i} letter={LETTERS[i]} text={o} disabled={disabled || review}
-            state={states?.[i] ?? (selected === i ? "selected" : "idle")} tag={tags?.[i]} onClick={() => onSelect?.(i)}
+            state={states?.[i] ?? (selected === i ? "selected" : "idle")} tag={tags?.[i]} checked={selected === i} onClick={() => onSelect?.(i)}
           />
         ))}
       </div>

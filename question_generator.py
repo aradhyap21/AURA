@@ -3,7 +3,7 @@
 import os
 import torch
 import nltk
-import streamlit as st
+from functools import lru_cache
 from transformers import T5ForConditionalGeneration, T5Tokenizer
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
@@ -18,7 +18,7 @@ nltk.download("punkt", quiet=True)
 nltk.download("punkt_tab", quiet=True)
 
 
-@st.cache_resource
+@lru_cache(maxsize=1)
 def load_question_generator():
     """Load and cache the T5 question generation model and tokenizer on GPU if available."""
     tokenizer = T5Tokenizer.from_pretrained(_MODEL_PATH)

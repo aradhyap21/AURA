@@ -70,6 +70,8 @@ queued -> extracting -> ocr (only if scanned PDF or an image)
        -> done | failed
 ```
 
+On startup, files left in a non-final stage (queued, extracting, ocr, diagrams) are re-queued, because the in-process pool loses jobs on restart.
+
 Failure never affects other files: `error` holds a plain-language reason ("We couldn't open this file. It may be damaged or password-protected."). `POST /files/{id}/retry` re-queues.
 
 **Topic rebuild.** After each *material* file completes, the subject's topics are rebuilt: concatenate the text of all done material files, run `aura_core.topics.parse_topics`, then match the new topics to existing ones by normalised-title similarity (lower-case, punctuation stripped, `difflib` ratio >= 0.8, or one contains the other). Matched topics keep their ids and progress; only clearly new material creates new topics; topics with no remaining sources are archived, never deleted (spec 4.5). `rankingVersion` is bumped whenever a later file changes an existing topic list. Notes, definitions and question pools are generated in the background for new or changed topics.

@@ -29,7 +29,7 @@ export function RankingNotice({ onRefresh }: { onRefresh: () => void }) {
   return (
     <div role="status" className="flex items-center justify-between gap-3 rounded-xl bg-chip px-4 py-2 text-sm text-ink">
       <span>Ranking updated</span>
-      <button type="button" onClick={onRefresh} className="font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent">· Refresh</button>
+      <button type="button" onClick={onRefresh} className="rounded-sm font-semibold text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Refresh</button>
     </div>
   );
 }

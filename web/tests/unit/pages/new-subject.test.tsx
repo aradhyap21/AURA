@@ -9,10 +9,10 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-import { FormData as NodeFormData } from 'undici';
-import { File as NodeFile } from 'node:buffer';
+import { setupNodeFormData } from '../helpers/formdata';
 import { setupMockApi } from '../helpers/mockServer';
 import { AuthProvider } from '@/lib/auth/auth';
+import { api } from '@/lib/api/client';
 import NewSubjectPage from '@/app/app/subjects/new/page';
 
 setupMockApi('demo-student');
@@ -21,9 +21,7 @@ const renderPage = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={client}><AuthProvider><NewSubjectPage /></AuthProvider></QueryClientProvider>);
 };
-// jsdom's FormData/File cannot be serialised by Node's fetch, so use Node's own in this suite.
-vi.stubGlobal('FormData', NodeFormData);
-const file = (name: string) => new NodeFile(['hello world'], name, { type: 'application/pdf' }) as unknown as File;
+const file = setupNodeFormData();
 
 describe('New subject page', () => {
   beforeEach(() => {
@@ -45,5 +43,19 @@ describe('New subject page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Create subject' }));
     await waitFor(() => expect(screen.getAllByTestId('file-row')).toHaveLength(2));
     expect(within(screen.getByRole('region', { name: 'Processing' })).getByText('Reading your files…')).toBeInTheDocument();
+  });
+  it('shows one processing row and one rejection when the server rejects one of two files', async () => {
+    const real = api.uploadFiles;
+    vi.spyOn(api, 'uploadFiles').mockImplementation(async (id, items) => {
+      const res = await real(id, items.slice(0, 1));
+      return { ...res, rejected: [{ name: items[1].file.name, reason: 'This subject has reached 300 pages/slides.' }] };
+    });
+    renderPage();
+    await userEvent.type(screen.getByLabelText('Subject name'), 'Networks');
+    fireEvent.drop(screen.getByTestId('dropzone'), { dataTransfer: { files: [file('a.pdf'), file('b.pdf')] } });
+    await userEvent.click(screen.getByRole('button', { name: 'Create subject' }));
+    await waitFor(() => expect(screen.getAllByTestId('file-row')).toHaveLength(1));
+    expect(await screen.findByText('This subject has reached 300 pages/slides.')).toBeInTheDocument();
+    vi.restoreAllMocks();
   });
 });

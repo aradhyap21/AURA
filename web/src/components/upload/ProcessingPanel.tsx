@@ -21,6 +21,7 @@ export function ProcessingPanel({ subjectId }: { subjectId: string }) {
     <section aria-label="Processing" className="rounded-2xl border border-line bg-card p-5">
       <h2 className="font-display text-lg font-bold text-ink">{running ? "Reading your files…" : "All files read"}</h2>
       <p className="mt-1 text-sm text-ink">You can close this tab — processing keeps going.</p>
+      {list.length === 0 && <p className="mt-4 text-sm text-ink">No files yet. Add some to get started.</p>}
       <ul className="mt-4 space-y-3">
         {list.map((f) => {
           const active = f.stage !== "done" && f.stage !== "failed";
@@ -33,7 +34,8 @@ export function ProcessingPanel({ subjectId }: { subjectId: string }) {
                   <p className="truncate text-sm font-medium text-ink">{f.name}</p>
                   <p className="text-xs text-ink">{f.detail}</p>
                 </div>
-                <span className={f.stage === "failed" ? "rounded-full bg-bad-bg px-2.5 py-0.5 text-xs font-semibold text-bad" : "rounded-full bg-chip px-2.5 py-0.5 text-xs font-semibold text-ink"}>
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold text-ink ${f.stage === "failed" ? "bg-bad-bg" : "bg-chip"}`}>
+                  {f.stage === "failed" && <span aria-hidden className="size-2 rounded-full bg-bad" />}
                   {STAGE_LABEL[f.stage]}
                 </span>
               </div>
@@ -44,7 +46,7 @@ export function ProcessingPanel({ subjectId }: { subjectId: string }) {
               )}
               {f.stage === "failed" && (
                 <div className="flex flex-wrap items-center gap-2 pl-8">
-                  <p className="text-sm text-bad">{f.error ?? "We couldn't read this file."}</p>
+                  <p className="border-l-2 border-bad pl-2 text-sm text-ink">{f.error ?? "We couldn't read this file."}</p>
                   <Button size="sm" variant="outline" disabled={retry.isPending} onClick={() => retry.mutate({ fileId: f.id, subjectId })}>Retry</Button>
                 </div>
               )}

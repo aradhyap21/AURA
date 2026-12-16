@@ -3,12 +3,8 @@ AI enhancer using NVIDIA NIM API (Llama 3.1 8B).
 """
 
 import re
-from openai import OpenAI
+from nim_client import get_client
 
-_CLIENT = OpenAI(
-    base_url="https://integrate.api.nvidia.com/v1",
-    api_key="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",
-)
 
 _SECTION_RE = re.compile(
     r"\*{0,2}(SUMMARY|NOTES|QUESTIONS|MCQ|DIAGRAM|ACTIVE RECALL)\*{0,2}\s*:?\s*\n",
@@ -17,7 +13,7 @@ _SECTION_RE = re.compile(
 
 
 def _call_model(prompt: str, max_tokens: int = 4096) -> str:
-    completion = _CLIENT.chat.completions.create(
+    completion = get_client().chat.completions.create(
         model="meta/llama-3.1-8b-instruct",
         messages=[{"role": "user", "content": prompt}],
         temperature=0.7,

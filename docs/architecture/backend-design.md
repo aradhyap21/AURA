@@ -36,14 +36,16 @@ backend/
 |---|---|---|
 | `DATABASE_URL` | `sqlite:///./aura.db` | SQLAlchemy URL |
 | `CORS_ORIGINS` | `http://localhost:3000` | Comma-separated origins |
-| `ALLOW_DEMO_AUTH` | `true` | Accept `demo.<id>` tokens (set false in prod) |
+| `ALLOW_DEMO_AUTH` | `false` | Accept `demo.<id>` tokens. Fails closed; dev tooling and tests set it true. Startup raises if it is true while `SUPABASE_JWT_SECRET` is set, unless `ALLOW_DEMO_AUTH_IN_PROD=true` |
 | `SUPABASE_JWT_SECRET` | empty | HS256 secret for Supabase JWTs |
 | `SEED_DEMO_SUBJECT` | `true` in dev | Give new users the seeded demo subject |
 | `STORAGE_DIR` | `./storage` | Root for uploaded files |
 | `WORKERS` | `2` | Processing thread pool size |
 | `AI_PROVIDER` | `auto` | `auto` (nim if key set), `nim`, `heuristic` |
 | `NVIDIA_API_KEY` | empty | NIM key (server side only) |
-| `IMAGE_SIGNING_SECRET` | random per process | Signs source image URLs |
+| `IMAGE_SIGNING_SECRET` | random per process (logs a warning) | Signs source image URLs |
+| `MAX_REQUEST_BYTES` | 200 MB | Larger `Content-Length` gets 413; JSON bodies are capped at 64 KB |
+| `PROCESSING_TIMEOUT_S` | `300` | Time budget per file while reading it |
 | `NIM_MODEL` | `meta/llama-3.1-8b-instruct` | Model |
 
 ## 4. Auth

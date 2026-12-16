@@ -4,6 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PY="${PYTHON:-python}"
+# Dev-only: demo tokens on (the app fails closed otherwise) and a fixed image-signing secret so URLs survive reloads.
+export ALLOW_DEMO_AUTH="${ALLOW_DEMO_AUTH:-true}"
+export IMAGE_SIGNING_SECRET="${IMAGE_SIGNING_SECRET:-dev-insecure-signing-secret}"
 $PY -m uvicorn backend.app.main:app --reload --port 8000 &
 API=$!
 trap 'kill $API 2>/dev/null || true' EXIT INT TERM

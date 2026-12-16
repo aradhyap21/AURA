@@ -34,7 +34,7 @@ export function SlideViewer({ sources, selectedId, onSelect }: { sources: Source
       </header>
       <div className="relative aspect-video overflow-hidden rounded-xl border border-line bg-chip">
         {/* eslint-disable-next-line @next/next/no-img-element -- mock SVGs served from /public */}
-        {s && <img src={s.imageUrl} alt={s.caption ?? `${s.fileName}, ${s.locator}`} className="size-full object-contain" />}
+        {s && <img src={s.imageUrl} alt={`Slide: ${s.fileName} ${s.locator}`} className="size-full object-contain" />}
         {s?.caption && <p data-testid="slide-caption" className="absolute inset-x-0 bottom-0 bg-card/95 px-3 py-2 text-sm text-ink">{s.caption}</p>}
       </div>
       <div role="group" aria-label="Slides" className="flex flex-wrap gap-1.5">

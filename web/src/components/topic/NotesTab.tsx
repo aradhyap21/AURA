@@ -17,7 +17,8 @@ export function sanitizeNote(html: string): string {
   return out.join("");
 }
 const stripTags = (s: string) => s.replace(/<[^>]*>?/g, "");
-const decodeEntities = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+const ENTITIES: Record<string, string> = { "&nbsp;": " ", "&apos;": "'", "&#39;": "'", "&quot;": '"', "&lt;": "<", "&gt;": ">", "&amp;": "&" };
+const decodeEntities = (s: string) => s.replace(/&(nbsp|apos|#39|quot|lt|gt|amp);/g, (m) => ENTITIES[m]);
 
 export const SafeHtml = ({ html, className }: { html: string; className?: string }) => (
   <span className={className} dangerouslySetInnerHTML={{ __html: sanitizeNote(html) }} />

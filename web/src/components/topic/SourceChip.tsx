@@ -11,6 +11,7 @@ export function SourceChip({ label, active, onClick }: { label: string; active?:
         active ? "border-accent bg-chip" : "border-line bg-card hover:bg-chip",
       )}
     >
+      {active && <span aria-hidden className="mr-1.5 inline-block size-1.5 rounded-full bg-accent" />}
       {label}
     </button>
   );

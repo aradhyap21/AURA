@@ -31,6 +31,8 @@ export default function QuizPage({ params }: { params: Promise<{ subjectId: stri
   const [error, setError] = useState<unknown>(null);
   const busy = useRef(false);
   const shownAt = useRef(0);
+  const dialogOpen = useRef(false);
+  const onDialogChange = useCallback((o: boolean) => { dialogOpen.current = o; }, []);
 
   const session = quiz.data;
   const current = session?.current ?? null;
@@ -49,22 +51,24 @@ export default function QuizPage({ params }: { params: Promise<{ subjectId: stri
       if (result.levelChanged === "up") toast.success(`Up to ${BLOOM_NAMES[result.progress.level]}!`);
     } catch (e) {
       setError(e);
-    } finally {
       busy.current = false;
     }
   }, [answer, confidence, current, picked, quizId, reviewed, subjectId, topicId]);
 
   const next = useCallback(() => {
+    busy.current = false;
     setReviewed(null);
     setPicked(null);
     setConfidence(null);
+    document.getElementById("quiz-question")?.focus();
   }, []);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (dialogOpen.current) return;
       const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.isContentEditable)) return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (t?.closest?.('a, button, [role="dialog"], input, textarea, select, [contenteditable]')) return;
       if (e.key === "Enter") {
         if (reviewed) {
           e.preventDefault();
@@ -77,7 +81,7 @@ export default function QuizPage({ params }: { params: Promise<{ subjectId: stri
       }
       if (reviewed || answer.isPending || !current) return;
       const li = LETTERS.findIndex((l) => l.toLowerCase() === e.key.toLowerCase());
-      if (li >= 0) { setPicked(li); return; }
+      if (li >= 0 && li < current.options.length) { setPicked(li); return; }
       if (/^[1-5]$/.test(e.key)) setConfidence(Number(e.key) as Confidence);
     }
     window.addEventListener("keydown", onKey);
@@ -109,10 +113,10 @@ export default function QuizPage({ params }: { params: Promise<{ subjectId: stri
     const states: OptionState[] = question.options.map((_, i) =>
       i === result.correctIndex ? "correct" : i === p ? "wrong" : "dim");
     const tags = question.options.map((_, i) =>
-      i === result.correctIndex ? "Correct" : i === p ? `Your answer · ${CONFIDENCE_LABELS[result.record.confidence]}` : undefined);
+      i === result.correctIndex ? (p === i ? `Correct · Your answer · ${CONFIDENCE_LABELS[result.record.confidence]}` : "Correct") : i === p ? `Your answer · ${CONFIDENCE_LABELS[result.record.confidence]}` : undefined);
     body = (
       <QuestionCard question={question} selected={p} confidence={null} states={states} tags={tags}>
-        <Feedback result={result} level={question.level} onNext={next} last={result.session.finished} />
+        <Feedback result={result} level={question.level} onNext={next} last={result.session.finished} onDialogChange={onDialogChange} />
       </QuestionCard>
     );
   } else if (session.finished) {

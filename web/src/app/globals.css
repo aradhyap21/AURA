@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --bg: #faf7f0;
+  --card: #fffdf8;
+  --ink: #1b1a17;
+  --muted: #6e6a60;
+  --line: #e7e1d3;
+  --chip: #efe9db;
+  --accent: #0e7c66;
+  --on-accent: #ffffff;
+  --hot: #b4530a;
+  --hot-bg: #fbebd3;
+  --bad: #c2412d;
+  --bad-bg: #fbe4de;
+  --font-display: var(--font-fraunces), Georgia, serif;
+}
+
+.dark {
+  --bg: #0d1015;
+  --card: #151a22;
+  --ink: #eceff4;
+  --muted: #8b94a5;
+  --line: #232a36;
+  --chip: #1e2530;
+  --accent: #c8f45a;
+  --on-accent: #10140a;
+  --hot: #ffb86b;
+  --hot-bg: #2b2117;
+  --bad: #ff7a6b;
+  --bad-bg: #2d1a19;
+  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-chip: var(--chip);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-hot: var(--hot);
+  --color-hot-bg: var(--hot-bg);
+  --color-bad: var(--bad);
+  --color-bad-bg: var(--bad-bg);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-display);
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

@@ -50,7 +50,7 @@ export interface AnswerResult {
   progress: TopicProgress; levelChanged: 'up' | 'down' | null; session: QuizSession;
 }
 
-export interface WrittenQuestion { id: string; topicId: string; level: 5 | 6; prompt: string; hint: string }
+export interface WrittenQuestion { id: string; topicId: string; level: 5 | 6; prompt: string; hint: string; result?: WrittenResult | null }
 export interface WrittenResult { score: number; passed: boolean; feedback: string; progress: TopicProgress }
 
 export interface Remediation {

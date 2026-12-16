@@ -13,7 +13,7 @@ export class MockApiError extends Error {
 export type StoredSession = QuizSession & {
   questionIds: string[];
   startLevel?: BloomLevel;
-  results?: Record<string, AnswerResult>;
+  results?: AnswerResult[]; // one per answer, by answer index
 };
 
 const TOTAL = { quiz: 10, placement: 4 } as const;
@@ -53,7 +53,7 @@ export function startSession(s: UserState, topicId: string, mode: 'quiz' | 'plac
   const session: StoredSession = {
     id: `quiz_${s.quizzes.length + 1}_${Math.random().toString(36).slice(2, 8)}`,
     topicId, mode, total: TOTAL[mode], index: 0, current: toQuestion(first), answers: [], progress,
-    finished: false, summary: null, questionIds: [first.id], startLevel: progress.level, results: {},
+    finished: false, summary: null, questionIds: [first.id], startLevel: progress.level, results: [],
   };
   s.quizzes.push(session);
   return session;
@@ -68,8 +68,12 @@ export function submitAnswer(
 ): AnswerResult {
   const quiz = s.quizzes.find((q) => q.id === quizId) as StoredSession | undefined;
   if (!quiz) throw new MockApiError(404, 'not_found', 'We could not find that quiz.');
-  const prior = quiz.results?.[b.questionId];
-  if (prior) return prior; // idempotent: a repeat submit changes nothing
+  // A replay is a question answered earlier that is no longer the current one; the current question is always a new answer.
+  if (quiz.current?.id !== b.questionId) {
+    const idx = quiz.answers.map((a) => a.questionId).lastIndexOf(b.questionId);
+    const prior = idx >= 0 ? quiz.results?.[idx] : undefined;
+    if (prior) return prior; // idempotent: a repeat submit changes nothing
+  }
   if (!Number.isInteger(b.optionIndex) || b.optionIndex < 0 || b.optionIndex > 3
     || !Number.isInteger(b.confidence) || b.confidence < 1 || b.confidence > 5) {
     throw new MockApiError(400, 'invalid', 'Choose an answer and how sure you are.');
@@ -127,7 +131,7 @@ export function submitAnswer(
     levelChanged: after.level > before.level ? 'up' : after.level < before.level ? 'down' : null,
     session: viewSession(quiz),
   };
-  (quiz.results ??= {})[b.questionId] = result;
+  (quiz.results ??= [])[quiz.answers.length - 1] = result;
   return result;
 }
 

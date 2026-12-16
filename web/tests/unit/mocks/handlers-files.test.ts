@@ -72,4 +72,37 @@ describe('files handlers', () => {
     const e = await api.retryFile('nope').catch((x) => x);
     expect(e.status).toBe(404);
   });
+
+  it('accepts a 1 MB pdf on the seed subject', async () => {
+    const res = await raw('sub_os', [sized('extra.pdf', MB)]);
+    expect(res.status).toBe(201);
+    expect((await res.json()).accepted).toHaveLength(1);
+  });
+  it('rejects the 31st file', async () => {
+    const sub = await api.createSubject({ name: 'Many', examDate: null, examType: null });
+    for (let i = 0; i < 30; i++) expect((await raw(sub.id, [sized(`n${i}.txt`, 10)])).status).toBe(201);
+    const res = await raw(sub.id, [sized('n30.txt', 10)]);
+    expect(res.status).toBe(207);
+    expect((await res.json()).rejected[0].reason).toBe('A subject can hold up to 30 files.');
+  });
+  it('accepts exactly 50 MB and rejects 50 MB + 1', async () => {
+    const sub = await api.createSubject({ name: 'Big', examDate: null, examType: null });
+    expect((await raw(sub.id, [sized('a.png', 50 * MB)])).status).toBe(201);
+    const res = await raw(sub.id, [sized('b.png', 50 * MB + 1)]);
+    expect(res.status).toBe(207);
+    expect((await res.json()).rejected[0].reason).toMatch(/over 50 MB/);
+  });
+  it('does not count failed files toward the page cap', async () => {
+    const sub = await api.createSubject({ name: 'Cap', examDate: null, examType: null });
+    await raw(sub.id, [sized('corrupt.pdf', 29 * MB)]); // ~297 pages, will fail
+    advance(10);
+    await api.listFiles(sub.id);
+    expect((await raw(sub.id, [sized('ok.pdf', 20 * MB)])).status).toBe(201);
+  });
+  it('409s when retrying a file that has not failed', async () => {
+    const files = await api.listFiles('sub_os');
+    const e = await api.retryFile(files[0].id).catch((x) => x);
+    expect(e.status).toBe(409);
+    expect(e.message).toBe('Only failed files can be retried.');
+  });
 });

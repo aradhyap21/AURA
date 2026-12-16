@@ -38,7 +38,7 @@ export const SOURCE_DEFS: Record<string, SourceDef> = {
   L3s4: slide(3, 4, 'sched-criteria', null),
   L3s9: slide(3, 9, 'fcfs-gantt', 'AURA read this diagram: an FCFS Gantt chart where P1 (burst 24) runs before P2 and P3 (burst 3 each), giving an average waiting time of 17 ms: the convoy effect.'),
   L3s11: slide(3, 11, 'sched-criteria', null),
-  L3s14: slide(3, 14, 'rr-gantt', 'AURA read this diagram: a Gantt chart showing RR with quantum 4. P1 is preempted twice; average waiting time is 5.66 ms.'),
+  L3s14: slide(3, 14, 'rr-gantt', 'AURA read this diagram: a Gantt chart showing RR with quantum 4. P1 is preempted once; average waiting time is 5.67 ms.'),
   G1p212: page(G1, 212, 'sched-criteria', null),
   L4s6: slide(4, 6, 'semaphore', null),
   L4s8: slide(4, 8, 'semaphore', 'AURA read this diagram: wait() and signal() on a semaphore, and the wait(mutex) / signal(mutex) pattern around a critical section.'),
@@ -68,10 +68,10 @@ const base = { subjectId: '', error: null as string | null };
 type F = Pick<SubjectFile, 'name' | 'sizeBytes' | 'role' | 'kind' | 'pages'> & { detail: string };
 const MB = 1024 * 1024;
 const files: F[] = [
-  ...(Object.values(L) as string[]).map((name, i): F => ({ name, sizeBytes: Math.round((2.2 + i * 0.7) * MB), role: 'material', kind: 'pptx', pages: [34, 28, 26, 31, 29, 33, 36, 30, 27][i], detail: 'Done' })),
-  { name: G1, sizeBytes: Math.round(18.4 * MB), role: 'material', kind: 'pdf', pages: 96, detail: 'Done · scanned pages read with OCR' },
-  { name: G2, sizeBytes: Math.round(6.1 * MB), role: 'material', kind: 'pdf', pages: 84, detail: 'Done' },
-  { name: QR, sizeBytes: Math.round(1.3 * MB), role: 'material', kind: 'pdf', pages: 22, detail: 'Done' },
+  ...(Object.values(L) as string[]).map((name, i): F => ({ name, sizeBytes: Math.round((2.2 + i * 0.7) * MB), role: 'material', kind: 'pptx', pages: [24, 14, 16, 20, 22, 20, 22, 16, 20][i], detail: 'Done' })),
+  { name: G1, sizeBytes: Math.round(18.4 * MB), role: 'material', kind: 'pdf', pages: 24, detail: 'Done · scanned pages read with OCR' },
+  { name: G2, sizeBytes: Math.round(6.1 * MB), role: 'material', kind: 'pdf', pages: 20, detail: 'Done' },
+  { name: QR, sizeBytes: Math.round(1.3 * MB), role: 'material', kind: 'pdf', pages: 8, detail: 'Done' },
   { name: 'OS End-sem 2024.pdf', sizeBytes: Math.round(0.6 * MB), role: 'past_paper', kind: 'pdf', pages: 4, detail: 'Done · 31 questions found' },
   { name: 'OS Mid-sem 2024.pdf', sizeBytes: Math.round(0.4 * MB), role: 'past_paper', kind: 'pdf', pages: 3, detail: 'Done · 18 questions found' },
   { name: 'OS End-sem 2023.pdf', sizeBytes: Math.round(0.6 * MB), role: 'past_paper', kind: 'pdf', pages: 4, detail: 'Done · 29 questions found' },
@@ -79,7 +79,7 @@ const files: F[] = [
   { name: 'Syllabus — CS301.docx', sizeBytes: Math.round(0.05 * MB), role: 'syllabus', kind: 'docx', pages: 2, detail: 'Done · 5 units found' },
 ];
 
-/** The 18 readable seed files (all done) plus one failed scan. `subjectId` and ids are set by the caller. */
+/** The 17 readable seed files (all done) plus one failed scan. `subjectId` and ids are set by the caller. */
 export function seedFiles(subjectId: string, createdAt: string): SubjectFile[] {
   const done = files.map((f, i): SubjectFile => ({
     ...base, ...f, id: `file_${subjectId}_${String(i + 1).padStart(2, '0')}`, subjectId, stage: 'done',

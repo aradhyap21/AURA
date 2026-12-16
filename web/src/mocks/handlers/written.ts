@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import type { WrittenQuestion, WrittenResult } from '@/lib/api/types';
-import { applyWrittenScore, initialProgress } from '@/lib/learning/rules';
+import { PASS_MARK, applyWrittenScore, initialProgress } from '@/lib/learning/rules';
 import { markWritten } from '../quiz';
 import { errorResponse, notFound, withUser } from './context';
 
@@ -33,7 +33,7 @@ export const writtenHandlers = [
     const { score, feedback } = markWritten(text, item.modelAnswerKeywords);
     const progress = applyWrittenScore(c.state.progress[ws.topicId] ?? initialProgress(), score);
     c.state.progress[ws.topicId] = progress;
-    ws.result = { score, passed: score >= 0.7, feedback, progress };
+    ws.result = { score, passed: score >= PASS_MARK, feedback, progress };
     c.save();
     return HttpResponse.json(ws.result);
   })),

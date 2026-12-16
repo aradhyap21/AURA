@@ -13,6 +13,7 @@ function kindOf(name: string): SubjectFile['kind'] {
   if (ext === 'txt') return 'txt';
   return 'image';
 }
+/** Page heuristic: pdf ceil(KB/100), pptx ceil(KB/200), docx/txt ceil(KB/50), image 1; minimum 1. */
 function pagesFor(kind: SubjectFile['kind'], size: number): number {
   const per = kind === 'pdf' ? 100 * KB : kind === 'pptx' ? 200 * KB : kind === 'image' ? Infinity : 50 * KB;
   return kind === 'image' ? 1 : Math.max(1, Math.ceil(size / per));
@@ -36,7 +37,7 @@ export const fileHandlers = [
     if (uploads.length === 0) return errorResponse(400, 'invalid', 'Choose at least one file to upload.');
     const existing = c.state.files.filter((f) => f.subjectId === sub.id);
     let count = existing.length;
-    let pages = existing.reduce((n, f) => n + f.pages, 0);
+    let pages = existing.filter((f) => f.stage !== 'failed').reduce((n, f) => n + f.pages, 0); // failed files don't count toward the cap
     const accepted: SubjectFile[] = [];
     const rejected: { name: string; reason: string }[] = [];
     uploads.forEach((file, i) => {
@@ -49,7 +50,7 @@ export const fileHandlers = [
       const role = ROLES.includes(r as FileRole) ? (r as FileRole) : 'material';
       counter += 1;
       const rec: SubjectFile = {
-        id: `file_${Date.now().toString(36)}_${counter}`, subjectId: sub.id, name: file.name, sizeBytes: file.size, role, kind,
+        id: `file_${Math.random().toString(36).slice(2, 8)}_${counter}`, subjectId: sub.id, name: file.name, sizeBytes: file.size, role, kind,
         pages: p, stage: 'queued', progress: null, detail: 'Waiting in line', error: null, createdAt: now().toISOString(),
       };
       accepted.push(rec); count += 1; pages += p;
@@ -62,6 +63,7 @@ export const fileHandlers = [
   http.post('*/api/files/:id/retry', withUser((c) => {
     const f = c.state.files.find((x) => x.id === c.params.id);
     if (!f) return notFound();
+    if (f.stage !== 'failed') return errorResponse(409, 'invalid', 'Only failed files can be retried.');
     const dot = f.name.lastIndexOf('.');
     const stem = (dot > 0 ? f.name.slice(0, dot) : f.name).replace(/corrupt/gi, '').replace(/[\s_-]+$/, '').replace(/^[\s_-]+/, '');
     f.name = `${stem || 'document'}${dot > 0 ? f.name.slice(dot) : ''}`;

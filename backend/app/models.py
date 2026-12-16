@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from uuid import uuid4
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -222,15 +222,16 @@ class QuizSession(Base):
     misconceptions: Mapped[int] = mapped_column(Integer, default=0)
     written_available: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
-    answers = CASC("QuizAnswer", order_by="QuizAnswer.created_at")
+    answers = CASC("QuizAnswer", order_by="QuizAnswer.position")
 
 
 class QuizAnswer(Base):
+    """One row per answer. A question may repeat inside a session once the pool cycles (R6), so no unique key."""
     __tablename__ = "quiz_answers"
-    __table_args__ = (UniqueConstraint("session_id", "question_id"),)
     id: Mapped[str] = mapped_column(String(40), primary_key=True, default=new_id)
     session_id: Mapped[str] = fk("quiz_sessions")
     question_id: Mapped[str] = mapped_column(String(40))
+    position: Mapped[int] = mapped_column(Integer, default=0)  # answer index inside the session
     option_index: Mapped[int] = mapped_column(Integer)
     confidence: Mapped[int] = mapped_column(Integer)
     correct: Mapped[bool] = mapped_column(Boolean)
@@ -250,6 +251,7 @@ class WrittenSession(Base):
     score: Mapped[float | None] = mapped_column(Float, nullable=True)
     passed: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     feedback: Mapped[str | None] = mapped_column(Text, nullable=True)
+    progress_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # progress after marking, for idempotent replays
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 

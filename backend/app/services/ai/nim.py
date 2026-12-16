@@ -130,8 +130,8 @@ class NimProvider:
             log.warning("NIM written failed, using heuristic: %s", e)
             return self._fallback.generate_written(topic_text, level, title)
 
-    def mark_written(self, prompt: str, text: str, reference: str) -> tuple[float, str]:
-        base_score, base_fb = self._fallback.mark_written(prompt, text, reference)
+    def mark_written(self, prompt: str, text: str, reference: str, keywords: list[str] | None = None) -> tuple[float, str]:
+        base_score, base_fb = self._fallback.mark_written(prompt, text, reference, keywords)
         if len(text.split()) < 15:
             return base_score, base_fb
         try:

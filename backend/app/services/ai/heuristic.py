@@ -7,13 +7,14 @@ import random
 import re
 from typing import Iterator
 
-from ..learning.rules import PASS_MARK  # noqa: F401  (documented dependency of marking)
+from ..learning.rules import PASS_MARK
 from ..text import STOP, Terms, content_tokens, split_sentences, stem, tokens
 from .base import DefinitionDraft, McqItem, NoteDraft, NotesResult, WrittenItem
 
 _DEF_RE = re.compile(
     r"^(?:(?:A|An|The)\s+)?(?P<term>[A-Za-z][\w\-/ ]{1,48}?)\s+(?:is|are|means|refers to|is defined as|are defined as)\s+(?P<text>.{15,})$"
 )
+SHORT_ANSWER = "Write a few more lines. Aim for 4\u20136 in exam style."
 _FILLERS = ["the scheduler", "the kernel", "a buffer", "a cache", "the compiler", "a queue", "the network", "a register"]
 
 
@@ -195,23 +196,30 @@ class HeuristicProvider:
             hint = "Name each idea you use and say what it does."
         return WrittenItem(prompt, hint, reference, disp)
 
-    def mark_written(self, prompt: str, text: str, reference: str) -> tuple[float, str]:
+    def mark_written(self, prompt: str, text: str, reference: str, keywords: list[str] | None = None) -> tuple[float, str]:
+        """With `keywords` this matches the frontend mock exactly: hits / total, +0.1 at 60 words, capped at 1."""
         words = text.split()
         if len(words) < 15:
-            return 0.0, "Write a few more lines so AURA can mark your answer. Aim for at least a short paragraph."
+            return 0.0, SHORT_ANSWER
+        if keywords:
+            lower = text.lower()
+            missed = [k for k in keywords if k.lower() not in lower]
+            score = (len(keywords) - len(missed)) / len(keywords)
+            if len(words) >= 60:
+                score += 0.1
+            score = round(min(1.0, score), 2)
+            fb = "Strong answer. You covered every key point." if not missed else f"You missed: {', '.join(missed)}. Work them into your answer."
+            return score, fb
         kws = Terms(reference + " " + prompt).ranked[:8]
         ans = {stem(t) for t in content_tokens(text)}
         hit = [k for k in kws if stem(k) in ans]
         cov = len(hit) / len(kws) if kws else 0.5
-        score = min(1.0, cov + (0.1 if len(words) >= 60 else 0.0))
+        score = round(min(1.0, cov + (0.1 if len(words) >= 60 else 0.0)), 2)
         missing = [k for k in kws if k not in hit][:3]
-        if score >= 0.7:
-            fb = "Good answer: you covered the key ideas."
-        else:
-            fb = "You are on the right track."
+        fb = "Good answer: you covered the key ideas." if score >= PASS_MARK else "You are on the right track."
         if missing:
             fb += f" Try to include: {', '.join(missing)}."
-        return round(score, 2), fb
+        return score, fb
 
     # ---- ask --------------------------------------------------------------------------------
     @staticmethod

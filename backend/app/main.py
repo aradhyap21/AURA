@@ -10,21 +10,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import Settings, get_settings
 from .db import create_all, make_engine, make_session_factory
 from .errors import install_handlers
-from .routers import files, me, subjects, topics
+from .routers import ask, files, me, plan, quiz, subjects, topics, written
 from .services.ai import get_provider
 from .services.processing.pipeline import ProcessingManager
 from .services.storage import Storage
 
 log = logging.getLogger("aura")
 
-# Routers added by later work (quiz, written, plan, ask, account deletion) are listed here when present.
-ROUTERS = [me.router, subjects.router, files.router, topics.router]
-try:  # B3 modules, optional until they exist
-    from .routers import ask, plan, quiz, written  # type: ignore
-
-    ROUTERS += [quiz.router, written.router, plan.router, ask.router]
-except ImportError:
-    pass
+ROUTERS = [me.router, subjects.router, files.router, topics.router, quiz.router, written.router, plan.router, ask.router]
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

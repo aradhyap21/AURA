@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setupMockApi, BASE } from '../helpers/mockServer';
 import { AskAura } from '@/components/topic/AskAura';
 import { loadState, saveState } from '@/mocks/db';
@@ -57,5 +57,17 @@ describe('AskAura', () => {
     await mount();
     expect(screen.getByText('What is starvation?')).toBeInTheDocument();
     expect(screen.getByText('From your notes')).toBeInTheDocument();
+  });
+
+  it('Stop aborts the stream and keeps no empty AURA bubble', async () => {
+    const abortSpy = vi.spyOn(AbortController.prototype, 'abort');
+    await mount();
+    await ask('What is starvation?');
+    await userEvent.click(await screen.findByRole('button', { name: 'Stop' }));
+    expect(abortSpy).toHaveBeenCalled();
+    await screen.findByRole('button', { name: 'Send' });
+    const stored = JSON.parse(window.sessionStorage.getItem(`aura-ask-${TOPIC}`) ?? '[]') as { role: string; text: string }[];
+    expect(stored.every((m) => m.text !== '')).toBe(true);
+    abortSpy.mockRestore();
   });
 });

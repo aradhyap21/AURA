@@ -14,6 +14,7 @@ import { setupMockApi } from '../helpers/mockServer';
 import { AuthProvider } from '@/lib/auth/auth';
 import TopicPage from '@/app/app/subjects/[subjectId]/topics/[topicId]/page';
 import { sanitizeNote } from '@/components/topic/NotesTab';
+import { Toaster } from '@/components/ui/sonner';
 import { api } from '@/lib/api/client';
 
 setupMockApi('demo-student');
@@ -24,7 +25,7 @@ const renderTopic = async (topicId: string) => {
   await act(async () => {
     r = render(
       <QueryClientProvider client={client}><AuthProvider>
-        <Suspense fallback={null}><TopicPage params={Promise.resolve({ subjectId: 'sub_os', topicId })} /></Suspense>
+        <Toaster /><Suspense fallback={null}><TopicPage params={Promise.resolve({ subjectId: 'sub_os', topicId })} /></Suspense>
       </AuthProvider></QueryClientProvider>,
     );
   });
@@ -40,7 +41,7 @@ describe('Topic page', () => {
   it('shows notes with chips and switches the viewer caption', async () => {
     await renderTopic('top_cpu_scheduling');
     await screen.findByRole('heading', { level: 1, name: /CPU Scheduling/ });
-    const list = (await screen.findByRole('region', { name: /30-second/ }).catch(() => null)) ?? (await screen.findByText('The 30-second version')).closest('section')!;
+    const list = (await screen.findByText('The 30-second version')).closest('section')!;
     const items = within(list).getAllByRole('listitem');
     expect(items.length).toBeGreaterThanOrEqual(4);
     const chips = within(list).getAllByRole('button', { name: /^L\d · s\d+$/ });
@@ -50,8 +51,9 @@ describe('Topic page', () => {
     for (const chip of chips) {
       await userEvent.click(chip);
       await act(async () => {});
-      const cap = await within(viewer).findByText((_, el) => el?.getAttribute('data-testid') === 'slide-caption').catch(() => null);
-      if (cap?.textContent) captions.push(cap.textContent);
+      await within(viewer).findByRole('img');
+      const cap = within(viewer).queryByText((_, el) => el?.getAttribute('data-testid') === 'slide-caption');
+      if (cap) captions.push(cap.textContent!);
     }
     expect(captions.length).toBeGreaterThan(0);
     expect(new Set(captions).size).toBeGreaterThan(1);
@@ -85,6 +87,23 @@ describe('Topic page', () => {
     unmount();
     await renderTopic('top_paging');
     expect(await screen.findByRole('button', { name: 'Resume quiz (1/10)' })).toBeInTheDocument();
+  });
+
+  it('shows the 409 toast when a different quiz mode is already active', async () => {
+    await act(async () => { await api.startQuiz('top_paging', 'quiz'); });
+    await renderTopic('top_paging');
+    await userEvent.click(await screen.findByRole('button', { name: 'Take placement test' }));
+    expect(await screen.findByText('Finish or exit your current quiz first.')).toBeInTheDocument();
+  });
+
+  it('strips attributes, entity tricks, split tags and keeps nesting', () => {
+    expect(sanitizeNote('<b onclick="x()">a</b>')).not.toMatch(/onclick/);
+    expect(sanitizeNote('<i style="x">a</i>')).not.toMatch(/style/);
+    expect(sanitizeNote('&lt;script&gt;alert(1)&lt;/script&gt;')).not.toContain('<script');
+    expect(sanitizeNote('&amp;lt;b&amp;gt;')).not.toContain('<b>');
+    expect(sanitizeNote('<scr<b>ipt>alert(1)</script>')).not.toMatch(/<script/i);
+    expect(sanitizeNote('<b>x <i>y</i></b>')).toBe('<b>x <i>y</i></b>');
+    expect(sanitizeNote('it&#39;s&nbsp;a &quot;test&quot; &amp; more')).toBe('it\'s a &quot;test&quot; &amp; more');
   });
 
   it('sanitises note html to b and i only', () => {

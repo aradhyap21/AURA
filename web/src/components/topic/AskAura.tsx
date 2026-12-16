@@ -33,11 +33,21 @@ export function AskAura({ topicId }: { topicId: string }) {
   const [error, setError] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const busy = useRef(false);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const [status, setStatus] = useState("");
 
   useEffect(() => {
     try { window.sessionStorage.setItem(key(topicId), JSON.stringify(msgs)); } catch { /* ignore */ }
   }, [msgs, topicId]);
-  useEffect(() => () => abort.current?.abort(), []);
+  useEffect(() => () => {
+    abort.current?.abort();
+    try {
+      const all = JSON.parse(window.sessionStorage.getItem(key(topicId)) ?? "[]") as Msg[];
+      if (all.length && all[all.length - 1].role === "aura" && !all[all.length - 1].text) {
+        window.sessionStorage.setItem(key(topicId), JSON.stringify(all.slice(0, -1)));
+      }
+    } catch { /* ignore */ }
+  }, [topicId]);
 
   const used = usage.data?.askToday ?? 0;
   const atLimit = limited || used >= LIMITS.askPerDay;
@@ -47,6 +57,7 @@ export function AskAura({ topicId }: { topicId: string }) {
     if (!question || busy.current) return;
     busy.current = true;
     setError(null);
+    setStatus("AURA is answering…");
     setText("");
     const ctrl = new AbortController();
     abort.current = ctrl;
@@ -56,11 +67,14 @@ export function AskAura({ topicId }: { topicId: string }) {
     try {
       const { source } = await api.ask(topicId, { question, strict }, (c) => patch((m) => ({ ...m, text: m.text + c })), ctrl.signal);
       patch((m) => ({ ...m, source }));
+      setStatus("Answer complete");
     } catch (e) {
-      if (e instanceof DOMException && e.name === "AbortError") {
-        setMsgs((all) => (all[all.length - 1]?.text ? all : all.slice(0, -1)));
+      setStatus("");
+      if ((e as { name?: string } | null)?.name === "AbortError") {
+        setMsgs((all) => (all[all.length - 1]?.role === "aura" && !all[all.length - 1].text ? all.slice(0, -1) : all));
       } else if (e instanceof ApiError && e.status === 429) {
         setLimited(true);
+        setText(question);
         setMsgs((all) => all.slice(0, -2));
       } else {
         setError(e instanceof ApiError ? e.message : "Something went wrong. Try again.");
@@ -70,12 +84,14 @@ export function AskAura({ topicId }: { topicId: string }) {
       busy.current = false;
       setStreaming(false);
       void qc.invalidateQueries({ queryKey: ["usage"] });
+      setTimeout(() => box.current?.focus(), 0);
     }
   }
 
   return (
     <section aria-label="Ask AURA" className="space-y-4">
-      <div role="log" aria-live="polite" aria-label="Conversation" className="flex min-h-40 flex-col gap-3">
+      <p role="status" aria-live="polite" className="sr-only">{status}</p>
+      <div role="log" aria-label="Conversation" className="flex min-h-40 flex-col gap-3">
         {msgs.length === 0 && <p className="text-ink">Ask a question about this topic. AURA answers from your notes.</p>}
         {msgs.map((m, i) => (
           <div key={i} className={cn("max-w-[85%] rounded-2xl border border-line p-3 text-ink", m.role === "user" ? "self-end bg-chip" : "self-start bg-card")}>
@@ -97,7 +113,7 @@ export function AskAura({ topicId }: { topicId: string }) {
           </label>
           <div className="flex items-end gap-2">
             <Textarea
-              aria-label="Your question" value={text} disabled={streaming} placeholder="Ask about this topic…" rows={2}
+              ref={box} aria-label="Your question" value={text} disabled={streaming} placeholder="Ask about this topic…" rows={2}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
             />

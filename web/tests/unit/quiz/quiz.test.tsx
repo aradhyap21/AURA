@@ -65,7 +65,7 @@ describe('Quiz page', () => {
     await screen.findByText('1 / 10');
     await userEvent.keyboard('b');
     await userEvent.keyboard('4');
-    await userEvent.keyboard('{Enter}{Enter}');
+    await userEvent.keyboard('{Enter}{Enter}{Enter}');
     expect(await screen.findByRole('button', { name: /Next question/ })).toBeInTheDocument();
     expect((await api.getQuiz(s.id)).answers).toHaveLength(1);
     expect(await screen.findByText('1 / 10')).toBeInTheDocument();
@@ -126,5 +126,39 @@ describe('Quiz page', () => {
     }
     await waitFor(() => expect(screen.getByText(/You start at /)).toBeInTheDocument());
     expect(screen.getByRole('link', { name: /Start quiz at/ })).toBeInTheDocument();
+  });
+
+  it('does not hijack Enter on a focused link or while the source dialog is open', async () => {
+    const s = await start();
+    await renderQuiz(s.id);
+    await screen.findByText('1 / 10');
+    await userEvent.keyboard('b');
+    await userEvent.keyboard('4');
+    const leave = screen.getByRole('link', { name: /Leave quiz/ });
+    leave.focus();
+    await userEvent.keyboard('{Enter}');
+    expect((await api.getQuiz(s.id)).answers).toHaveLength(0);
+    screen.getByRole('heading', { level: 1 }).focus();
+    await userEvent.keyboard('{Enter}');
+    await screen.findByRole('button', { name: /Next question/ });
+    await new Promise((r) => setTimeout(r, 450));
+    await userEvent.click(screen.getByRole('button', { name: 'Open slide' }));
+    await screen.findByRole('dialog');
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: /Next question/, hidden: true })).toBeInTheDocument();
+    expect(screen.getByText('1 / 10')).toBeInTheDocument();
+  });
+
+  it('moves focus to the feedback after Check and to the question after Next', async () => {
+    const s = await start();
+    await renderQuiz(s.id);
+    await screen.findByText('1 / 10');
+    await userEvent.keyboard('a');
+    await userEvent.keyboard('3');
+    await userEvent.click(check());
+    const next = await screen.findByRole('button', { name: /Next question/ });
+    await waitFor(() => expect(document.activeElement?.textContent).toMatch(/Correct|Not quite/));
+    await userEvent.click(next);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
   });
 });

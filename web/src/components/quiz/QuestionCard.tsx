@@ -15,7 +15,7 @@ export function QuestionCard({ question, selected, confidence, onSelect, onConfi
   return (
     <div className="space-y-5">
       <BloomLadder level={question.level} complete={false} />
-      <h1 className="font-display text-2xl leading-snug text-ink sm:text-3xl">{question.text}</h1>
+      <h1 id="quiz-question" tabIndex={-1} className="font-display text-2xl leading-snug text-ink outline-none focus-visible:outline-2 focus-visible:outline-accent sm:text-3xl">{question.text}</h1>
       <div role="radiogroup" aria-label="Answer options" className="space-y-2.5">
         {question.options.map((o, i) => (
           <OptionButton

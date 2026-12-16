@@ -1,4 +1,4 @@
-import { Check, X } from "lucide-react";
+import { Check, CircleDot, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type OptionState = "idle" | "selected" | "correct" | "wrong" | "dim";
@@ -17,7 +17,7 @@ export function OptionButton({ letter, text, state, tag, disabled, onClick }: {
         selected && "border-accent bg-chip",
         state === "correct" && "border-accent bg-chip",
         state === "wrong" && "border-bad bg-bad-bg",
-        state === "dim" && "border-line bg-card opacity-70",
+        state === "dim" && "border-line bg-card",
       )}
     >
       <span
@@ -31,8 +31,10 @@ export function OptionButton({ letter, text, state, tag, disabled, onClick }: {
       </span>
       <span className="flex-1">
         <span className="sr-only">{letter}. </span>{text}
+        {selected && <span className="sr-only"> (Selected)</span>}
         {tag && <span className="mt-1 block text-xs font-semibold text-ink">{tag}</span>}
       </span>
+      {selected && <CircleDot aria-hidden className="mt-1 size-4 shrink-0 text-ink" />}
     </button>
   );
 }

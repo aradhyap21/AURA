@@ -71,10 +71,10 @@ export default function WrittenPage({ params }: { params: Promise<{ subjectId: s
         ) : (
           <>
             <Textarea
-              aria-label="Your answer" value={text} onChange={(e) => setText(e.target.value)} rows={9} disabled={submit.isPending}
+              aria-label="Your answer" aria-describedby="word-count" value={text} onChange={(e) => setText(e.target.value)} rows={9} disabled={submit.isPending}
               className="min-h-48 border-line bg-card text-ink"
             />
-            <p aria-live="polite" className="text-sm text-ink">{words} {words === 1 ? "word" : "words"}</p>
+            <p id="word-count" className="text-sm text-ink">{words} {words === 1 ? "word" : "words"}</p>
             <div className="flex flex-wrap gap-3">
               <Button variant="outline" asChild><Link href={topicHref}>Skip for now</Link></Button>
               <Button onClick={() => void onSubmit()} disabled={words < 1 || submit.isPending}>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" font-family="Helvetica, Arial, sans-serif">
+<title>Thrashing</title>
+<rect width="640" height="360" fill="#ffffff"/><rect x="0" y="0" width="640" height="8" fill="#0E7C66"/><text x="32" y="54" font-size="26" font-weight="700" fill="#223333">Thrashing</text>
+<path d="M60,300 L60,90 M60,300 L580,300" stroke="#223333" stroke-width="2" fill="none"/>
+<path d="M60,290 C160,150 260,100 330,100 C420,110 470,230 560,285" stroke="#0E7C66" stroke-width="3" fill="none"/>
+<line x1="400" y1="100" x2="400" y2="300" stroke="#C2412D" stroke-dasharray="5"/>
+<g font-size="14" fill="#223333"><text x="40" y="84">CPU utilisation</text><text x="330" y="326" text-anchor="middle">Degree of multiprogramming</text><text x="410" y="130" fill="#C2412D" font-weight="700">thrashing begins</text><text x="420" y="152" fill="#445">processes spend more time</text><text x="420" y="172" fill="#445">paging than executing</text></g>
+</svg>

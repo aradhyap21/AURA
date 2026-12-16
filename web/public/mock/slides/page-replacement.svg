@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" font-family="Helvetica, Arial, sans-serif">
+<title>Page replacement: FIFO and Belady's anomaly</title>
+<rect width="640" height="360" fill="#ffffff"/><rect x="0" y="0" width="640" height="8" fill="#0E7C66"/><text x="32" y="54" font-size="26" font-weight="700" fill="#223333">Page replacement: FIFO and Belady's anomaly</text>
+<text x="40" y="92" font-size="14" fill="#445">Reference string: 1 2 3 4 1 2 5 1 2 3 4 5</text>
+<g font-size="16" fill="#223333"><text x="40" y="136">FIFO, 3 frames</text><text x="260" y="136" font-weight="700" fill="#C2412D">9 page faults</text><text x="40" y="170">FIFO, 4 frames</text><text x="260" y="170" font-weight="700" fill="#C2412D">10 page faults</text><text x="40" y="204">LRU, 3 frames</text><text x="260" y="204" font-weight="700" fill="#0E7C66">10 page faults</text><text x="40" y="238">Optimal, 3 frames</text><text x="260" y="238" font-weight="700" fill="#0E7C66">7 page faults</text></g>
+<text x="40" y="282" font-size="14" fill="#445">More frames gave more faults under FIFO: Belady's anomaly.</text><text x="40" y="306" font-size="14" fill="#445">LRU and Optimal are stack algorithms, so they never show the anomaly.</text>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" font-family="Helvetica, Arial, sans-serif">
+<title>Semaphores: wait and signal</title>
+<rect width="640" height="360" fill="#ffffff"/><rect x="0" y="0" width="640" height="8" fill="#0E7C66"/><text x="32" y="54" font-size="26" font-weight="700" fill="#223333">Semaphores: wait and signal</text>
+<g font-family="Courier New, monospace" font-size="16" fill="#223333"><rect x="40" y="82" width="270" height="130" rx="6" fill="#F3F6F5" stroke="#0E7C66"/><text x="56" y="110">wait(S):</text><text x="72" y="134">while (S &lt;= 0) ;  // block</text><text x="72" y="158">S = S - 1;</text><text x="56" y="188">signal(S):  S = S + 1;</text>
+<rect x="340" y="82" width="260" height="130" rx="6" fill="#F3F6F5" stroke="#3157D5"/><text x="356" y="110">// mutual exclusion</text><text x="356" y="134">wait(mutex);</text><text x="356" y="158">  critical section</text><text x="356" y="182">signal(mutex);</text></g>
+<g font-size="15" fill="#223333"><text x="40" y="250">• Binary semaphore (mutex): initial value 1</text><text x="40" y="276">• Counting semaphore: initial value = number of resources</text><text x="40" y="302">• wait and signal must each execute atomically</text></g>
+</svg>

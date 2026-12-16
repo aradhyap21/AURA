@@ -196,19 +196,20 @@ class AnswerResult(Camel):
     session: QuizSession
 
 
+class WrittenResult(Camel):
+    score: float
+    passed: bool
+    feedback: str
+    progress: TopicProgress
+
+
 class WrittenQuestion(Camel):
     id: str
     topic_id: str
     level: Literal[5, 6]
     prompt: str
     hint: str
-
-
-class WrittenResult(Camel):
-    score: float
-    passed: bool
-    feedback: str
-    progress: TopicProgress
+    result: WrittenResult | None = None
 
 
 class RemediationStep(Camel):

@@ -15,7 +15,11 @@ from .rules import PASS_MARK, apply_written_score
 
 
 def written_view(ws: m.WrittenSession, bank: m.WrittenBank) -> s.WrittenQuestion:
-    return s.WrittenQuestion(id=ws.id, topic_id=ws.topic_id, level=bank.level, prompt=bank.prompt, hint=bank.hint)
+    result = None
+    if ws.score is not None and ws.progress_json:  # marked: a reload shows the stored result
+        result = s.WrittenResult(score=ws.score, passed=bool(ws.passed), feedback=ws.feedback or "",
+                                 progress=s.TopicProgress.model_validate(ws.progress_json))
+    return s.WrittenQuestion(id=ws.id, topic_id=ws.topic_id, level=bank.level, prompt=bank.prompt, hint=bank.hint, result=result)
 
 
 def start_written(db: Session, user: m.User, topic: m.Topic, provider: AIProvider) -> tuple[m.WrittenSession, m.WrittenBank]:

@@ -195,13 +195,14 @@ def test_written_pass_idempotent_and_reload(api):
     r = api.post(f"/topics/{api.topics[PAGING]}/written")
     assert r.status_code == 201
     w = r.json()
-    assert w["level"] == 5 and set(w) == {"id", "topicId", "level", "prompt", "hint"}
+    assert w["level"] == 5 and set(w) == {"id", "topicId", "level", "prompt", "hint", "result"} and w["result"] is None
     assert api.get(f"/written/{w['id']}").json() == w
     with api.db() as db:
         kws = db.query(m.WrittenBank).filter_by(topic_id=api.topics[PAGING], level=5).first().keywords
     res = api.post(f"/written/{w['id']}/answer", {"text": words(70, " ".join(kws))}).json()
     assert res["passed"] is True and res["score"] == 1 and res["progress"]["level"] == 6 and res["progress"]["answered"] == 11
     assert api.post(f"/written/{w['id']}/answer", {"text": "x"}).json() == res
+    assert api.get(f"/written/{w['id']}").json() == {**w, "result": res}  # reload after marking shows the result
     assert api.get(f"/topics/{api.topics[PAGING]}/quizzes/active").status_code == 204
 
 

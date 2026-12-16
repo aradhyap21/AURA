@@ -67,9 +67,11 @@ def test_learning_responses_match_types_ts(client):
     plan = client.post(f"/api/subjects/{sid}/plan", json={"minutes": 120}, headers=h).json()
     assert set(plan) == ts_keys("Plan") and set(plan["steps"][0]) == ts_keys("PlanStep")
     w = client.post(f"/api/topics/{tid}/written", headers=h).json()
-    assert set(w) == ts_keys("WrittenQuestion")
+    assert set(w) == ts_keys("WrittenQuestion") and w["result"] is None
     wr = client.post(f"/api/written/{w['id']}/answer", json={"text": "short"}, headers=h).json()
     assert set(wr) == ts_keys("WrittenResult") and set(wr["progress"]) == ts_keys("TopicProgress")
+    again = client.get(f"/api/written/{w['id']}", headers=h).json()
+    assert set(again) == ts_keys("WrittenQuestion") and again["result"] == wr
     rem = client.get(f"/api/topics/{tid}/remediation", headers=h).json()
     assert set(rem) == ts_keys("Remediation") and set(rem["steps"][0]) == {"id", "title", "description"}
     assert set(client.get("/api/me/usage", headers=h).json()) == ts_keys("Usage")

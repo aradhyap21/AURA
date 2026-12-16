@@ -1,0 +1,16 @@
+# Runtime. Run from the repository root (aura_core is a root-level package):
+#   pip install -r backend/requirements.txt
+#   uvicorn backend.app.main:app --reload --port 8000
+fastapi>=0.110
+uvicorn[standard]>=0.27
+sqlalchemy>=2.0
+pydantic>=2.0
+pydantic-settings>=2.0
+python-multipart>=0.0.9
+pyjwt>=2.8
+openai>=1.30
+# document extraction (shared with aura_core)
+pdfplumber>=0.10
+python-docx>=1.0
+python-pptx>=0.6.23
+# optional, used when installed: scikit-learn, nltk, numpy (aura_core.topics)

@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import type { WrittenQuestion, WrittenResult } from '@/lib/api/types';
 import { PASS_MARK, applyWrittenScore, initialProgress } from '@/lib/learning/rules';
-import { markWritten } from '../quiz';
+import { markWritten, syncPlanSteps } from '../quiz';
 import { errorResponse, notFound, withUser } from './context';
 
 type StoredWritten = { id: string; topicId: string; itemId: string; result?: WrittenResult };
@@ -39,8 +39,14 @@ export const writtenHandlers = [
     const item = c.state.written.find((w) => w.id === ws.itemId);
     if (!item) return notFound();
     const { score, feedback } = markWritten(text, item.modelAnswerKeywords);
-    const progress = applyWrittenScore(c.state.progress[ws.topicId] ?? initialProgress(), score);
-    c.state.progress[ws.topicId] = progress;
+    const current = c.state.progress[ws.topicId] ?? initialProgress();
+    // Only apply the score when the topic is still at the level this question was asked at; otherwise report the result only.
+    let progress = current;
+    if (item.level === current.level) {
+      progress = applyWrittenScore(current, score);
+      c.state.progress[ws.topicId] = progress;
+      syncPlanSteps(c.state, ws.topicId, progress);
+    }
     ws.result = { score, passed: score >= PASS_MARK, feedback, progress };
     c.save();
     return HttpResponse.json(ws.result);

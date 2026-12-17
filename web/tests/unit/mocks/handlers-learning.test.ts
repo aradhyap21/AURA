@@ -35,6 +35,17 @@ describe('written', () => {
     expect(await api.submitWritten(w.id, 'x')).toEqual(r);
     expect(loadState('u1').progress[PAGING].answered).toBe(11);
   });
+  it('reports the result without changing progress when the topic moved to another level', async () => {
+    setProgress(PAGING, { level: 5, answered: 10 });
+    const w = await api.startWritten(PAGING);
+    setProgress(PAGING, { level: 6 });
+    const item = loadState('u1').written.find((x) => x.topicId === PAGING && x.level === 5)!;
+    const r = await api.submitWritten(w.id, words(70, item.modelAnswerKeywords.join(' ')));
+    expect(r.passed).toBe(true);
+    expect(r.progress.level).toBe(6);
+    expect(r.progress.answered).toBe(10);
+    expect(loadState('u1').progress[PAGING].answered).toBe(10);
+  });
   it('scores a too-short answer 0', async () => {
     setProgress(PAGING, { level: 5 });
     const w = await api.startWritten(PAGING);
@@ -86,6 +97,24 @@ describe('plan', () => {
     expect(unknown.status).toBe(400);
     const nonBool = await api.updatePlan(p.id, { steps: [{ id: order[0], done: 'yes' as never }], order }).catch((x) => x);
     expect(nonBool.status).toBe(400);
+  });
+  it('rounds fractional minutes', async () => {
+    const p = await api.createPlan('sub_os', 90.5);
+    expect(p.minutes).toBe(91);
+    expect(p.steps.every((x) => Number.isInteger(x.minutes))).toBe(true);
+  });
+  it('marks plan steps done when a finished quiz lifts the topic out of weak', async () => {
+    const plan = await api.createPlan('sub_os', 480);
+    const step = plan.steps.find((x) => x.topicId === PAGING)!;
+    setProgress(PAGING, { level: 4, answered: 5, unresolvedMisconception: false, streakCorrect: 0, streakWrong: 0 });
+    let quiz = await api.startQuiz(PAGING, 'quiz');
+    while (!quiz.finished) {
+      const q = loadState('u1').questions.find((x) => x.id === quiz.current!.id)!;
+      quiz = (await api.answer(quiz.id, { questionId: q.id, optionIndex: q.correctIndex, confidence: 4 })).session;
+    }
+    const got = (await api.getPlan('sub_os'))!;
+    expect(got.steps.find((x) => x.id === step.id)!.done).toBe(true);
+    expect(got.steps.filter((x) => x.topicId !== PAGING).some((x) => x.done)).toBe(false);
   });
   it('returns null when there is no plan', async () => {
     expect(await api.getPlan('sub_os')).toBeNull();

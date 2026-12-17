@@ -32,7 +32,25 @@ describe('files handlers', () => {
   it('rejects uploads over the page cap', async () => {
     const sub = await api.createSubject({ name: 'New', examDate: null, examType: null });
     const r = await (await raw(sub.id, [sized('huge.pdf', 40 * MB)])).json();
-    expect(r.rejected[0].reason).toBe('This subject has reached 300 pages/slides.');
+    expect(r.rejected[0].reason).toBe('This file has 410 pages/slides, but this subject only has room for 300 more (limit 300).');
+  });
+  it('says the subject is full only when it is full, otherwise how much room is left', async () => {
+    const sub = await api.createSubject({ name: 'New', examDate: null, examType: null });
+    expect((await raw(sub.id, [sized('a.pdf', 20 * MB)])).status).toBe(201); // 205 pages
+    const room = await (await raw(sub.id, [sized('b.pdf', 20 * MB)])).json();
+    expect(room.rejected[0].reason).toBe('This file has 205 pages/slides, but this subject only has room for 95 more (limit 300).');
+    expect((await raw(sub.id, [sized('c.pdf', 9.2 * MB)])).status).toBe(201); // 95 pages: exactly full
+    const full = await (await raw(sub.id, [sized('d.pdf', 20 * MB)])).json();
+    expect(full.rejected[0].reason).toBe('This subject has reached 300 pages/slides.');
+  });
+  it('fails an old .ppt/.doc with "legacy" in its name with an honest message', async () => {
+    const sub = await api.createSubject({ name: 'New', examDate: null, examType: null });
+    await raw(sub.id, [sized('legacy-notes.doc', 1000), sized('legacy-deck.ppt', 1000), sized('fine.doc', 1000)]);
+    advance(30);
+    const files = await api.listFiles(sub.id);
+    const msg = 'This is an older .ppt/.doc file. Save it as .pptx/.docx and upload it again.';
+    expect(files.filter((f) => f.stage === 'failed').map((f) => f.error)).toEqual([msg, msg]);
+    expect(files.find((f) => f.name === 'fine.doc')!.stage).toBe('done');
   });
   it('creates topics only once a material file is done', async () => {
     const sub = await api.createSubject({ name: 'New', examDate: null, examType: null });

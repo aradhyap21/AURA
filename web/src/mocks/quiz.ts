@@ -1,6 +1,6 @@
 import type { AnswerRecord, AnswerResult, ApiErrorCode, QuizQuestion, QuizSession } from '@/lib/api/types';
 import {
-  applyMcqAnswer, initialProgress, isMisconception, placementLevel, type BloomLevel, type Confidence, type TopicProgress,
+  applyMcqAnswer, initialProgress, isMisconception, placementLevel, topicStatus, type BloomLevel, type Confidence, type TopicProgress,
 } from '@/lib/learning/rules';
 import type { QuestionBankItem, UserState } from './db';
 
@@ -118,6 +118,7 @@ export function submitAnswer(
       misconceptions: quiz.answers.filter((a) => a.misconception).length,
       writtenAvailable: after.level >= 5 && !after.complete,
     };
+    syncPlanSteps(s, quiz.topicId, after);
   } else {
     const level = quiz.mode === 'placement' ? ((quiz.answers.length + 1) as 1 | 2 | 3 | 4) : cap4(after.level);
     const next = pickQuestion(s, quiz.topicId, level, quiz.questionIds);
@@ -133,6 +134,17 @@ export function submitAnswer(
   };
   (quiz.results ??= [])[quiz.answers.length - 1] = result;
   return result;
+}
+
+/** Spec 4.3: the plan updates as quiz results come in. Steps for a topic that is no longer weak or not tested become done. */
+export function syncPlanSteps(s: UserState, topicId: string, progress: TopicProgress): void {
+  const status = topicStatus(progress);
+  if (status === 'weak' || status === 'not_tested') return;
+  const subjectId = s.topics.find((t) => t.id === topicId)?.subjectId;
+  for (const plan of s.plans) {
+    if (plan.subjectId !== subjectId) continue;
+    for (const step of plan.steps) if (step.topicId === topicId) step.done = true;
+  }
 }
 
 export function markWritten(text: string, keywords: string[]): { score: number; feedback: string } {

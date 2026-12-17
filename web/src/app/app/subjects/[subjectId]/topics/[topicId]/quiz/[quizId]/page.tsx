@@ -83,9 +83,15 @@ export default function QuizPage({ params }: { params: Promise<{ subjectId: stri
         return;
       }
       if (reviewed || answer.isPending || !current) return;
-      const li = LETTERS.findIndex((l) => l.toLowerCase() === e.key.toLowerCase());
+      // Prefer the physical key (Shift+4 reports key "$"); fall back to key when code is empty.
+      const code = e.code ?? "";
+      const letterM = /^Key([A-D])$/.exec(code);
+      const digitM = /^(?:Digit|Numpad)([1-5])$/.exec(code);
+      const letter = letterM ? letterM[1] : code ? null : e.key.toUpperCase();
+      const digit = digitM ? digitM[1] : code ? null : e.key;
+      const li = letter ? LETTERS.findIndex((l) => l === letter) : -1;
       if (li >= 0 && li < current.options.length) { setPicked(li); return; }
-      if (/^[1-5]$/.test(e.key)) setConfidence(Number(e.key) as Confidence);
+      if (digit && /^[1-5]$/.test(digit)) setConfidence(Number(digit) as Confidence);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

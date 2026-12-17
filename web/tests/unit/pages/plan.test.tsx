@@ -192,7 +192,7 @@ describe('Plan page', () => {
     vi.restoreAllMocks();
   });
 
-  it('does not announce or move focus when a move fails', async () => {
+  it('announces the failure and shows no false Moved message when a move fails', async () => {
     await renderPage();
     await build();
     vi.spyOn(api, 'updatePlan').mockRejectedValueOnce(new ApiError(400, 'invalid', 'The plan changed. Reload and try again.'));
@@ -200,6 +200,32 @@ describe('Plan page', () => {
     await screen.findByRole('alert');
     expect(screen.queryByText(/Moved to position/)).not.toBeInTheDocument();
     expect(screen.getByText("Couldn't move the step.")).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
+  it('pauses the queue on failure and persists all changes after Retry', async () => {
+    const first = await renderPage();
+    await build();
+    const real = api.updatePlan;
+    let calls = 0;
+    const spy = vi.spyOn(api, 'updatePlan').mockImplementation((id, b) => {
+      calls++;
+      return calls === 1 ? Promise.reject(new ApiError(500, 'server', 'Could not save.')) : real(id, b);
+    });
+    const boxes = rows().map((r) => within(r).getByRole('checkbox'));
+    await userEvent.click(boxes[0]);
+    await screen.findByRole('alert');
+    await userEvent.click(boxes[1]);
+    await userEvent.click(boxes[2]);
+    expect(screen.getByText("Couldn't save. 3 changes waiting.")).toBeInTheDocument();
+    expect(spy).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(4));
+    first.unmount();
+    await renderPage();
+    await screen.findByText(/planned of 2 h/);
+    for (let i = 0; i < 3; i++) expect(within(rows()[i]).getByRole('checkbox')).toBeChecked();
     vi.restoreAllMocks();
   });
 

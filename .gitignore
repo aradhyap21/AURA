@@ -58,3 +58,15 @@ web/node_modules
 web/.next
 web/test-results
 web/playwright-report
+
+# ── Backend runtime ──────────────────────────────────────────────────────────
+.env
+aura.db*
+backend/aura.db
+backend/storage/
+storage/
+models/aura_explainer/
+
+# local/e2e scratch databases and storage
+.tmp-*
+web/.next-http

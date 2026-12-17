@@ -55,10 +55,12 @@ export function applyMcqAnswer(p: TopicProgress, a: { correct: boolean; confiden
   return next;
 }
 
+export const PASS_MARK = 0.7;
+
 export function applyWrittenScore(p: TopicProgress, score: number): TopicProgress {
   if (p.level < 5) return p;
   const next: TopicProgress = { ...p, answered: p.answered + 1 };
-  if (score >= 0.7) {
+  if (score >= PASS_MARK) {
     if (p.level === 5) next.level = 6;
     else next.complete = true;
   }

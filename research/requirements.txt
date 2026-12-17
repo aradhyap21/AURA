@@ -1,0 +1,13 @@
+-r ../aura_core/requirements.txt
+transformers>=4.35
+torch>=2.0
+accelerate>=0.20
+datasets>=2.0
+evaluate>=0.4
+sacrebleu>=2.0
+rouge-score>=0.1
+peft
+openai>=1.0
+pandas>=2.0
+hypothesis>=6.0
+pytest>=7.0

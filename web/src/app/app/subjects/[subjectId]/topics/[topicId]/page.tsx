@@ -83,7 +83,7 @@ export default function TopicPage({ params }: { params: Promise<{ subjectId: str
         <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
           <div className="min-w-0 space-y-6">
             <Tabs value={current} onValueChange={changeTab}>
-              <TabsList>
+              <TabsList className="max-w-full justify-start overflow-x-auto">
                 <TabsTrigger value="notes">Exam notes</TabsTrigger>
                 <TabsTrigger value="definitions">Key definitions</TabsTrigger>
                 <TabsTrigger value="past-papers">Past-paper questions</TabsTrigger>

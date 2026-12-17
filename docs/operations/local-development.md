@@ -2,7 +2,18 @@
 
 Prerequisites: Node 20+, Python 3.11+.
 
-## Frontend, mock mode (no backend)
+## Two ways to run the web app
+
+| | Mock mode (default) | http mode |
+|---|---|---|
+| API | MSW in the browser, state in localStorage | The FastAPI backend |
+| Needs | Node only | Node and Python |
+| Env | `NEXT_PUBLIC_API_MODE=mock` (or unset) | `NEXT_PUBLIC_API_MODE=http`, `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api` |
+| Use for | UI work, fast e2e | Anything that touches the contract, uploads, processing, images, streaming |
+
+Both implement one contract (`web/src/lib/api/types.ts`), so every screen works the same in either mode.
+
+## Mock mode (no backend)
 
 ```bash
 cd web
@@ -10,7 +21,7 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
-Mock mode is the default: MSW intercepts `/api/*`, state is kept per user in localStorage, and "demo login" needs no accounts. Reset by deleting the site data or using Settings, delete account.
+MSW intercepts `/api/*`, state is kept per user in localStorage, and "Try the demo" needs no accounts. Reset by deleting the site data or using Settings, delete account.
 
 ## Backend
 
@@ -18,26 +29,37 @@ Mock mode is the default: MSW intercepts `/api/*`, state is kept per user in loc
 python -m venv .venv && source .venv/bin/activate
 pip install -r aura_core/requirements.txt -r backend/requirements.txt
 cp .env.example .env            # optional: set NVIDIA_API_KEY
-export $(grep -v '^#' .env | xargs)   # or use your shell's dotenv
 python -m nltk.downloader punkt_tab stopwords
-uvicorn backend.app.main:app --reload --port 8000
+ALLOW_DEMO_AUTH=true uvicorn backend.app.main:app --reload --port 8000
 ```
 
-Defaults: SQLite file `./aura.db`, storage in `./storage`, demo tokens accepted, heuristic AI provider unless `NVIDIA_API_KEY` is set. OCR needs the `tesseract` binary plus `pytesseract Pillow pdf2image` (optional).
+Run it from the repository root. Defaults: SQLite file `./aura.db`, storage in `./storage`, the Operating Systems demo subject seeded for each new user, heuristic AI provider unless `NVIDIA_API_KEY` is set. Demo auth is **off** unless `ALLOW_DEMO_AUTH=true`. OCR needs the `tesseract` binary plus `pytesseract Pillow pdf2image` (optional).
 
 Check: `curl localhost:8000/api/health`.
 
 ## Both together (http mode)
 
+One command from the repository root (Ctrl-C stops both servers):
+
 ```bash
-# terminal 1
-uvicorn backend.app.main:app --reload --port 8000
+make dev             # same as ./scripts/dev.sh
+```
+
+It starts uvicorn with `--reload` on port 8000 (demo auth on, demo subject seeded, fixed image-signing secret) and `next dev` on port 3000 with the http env. Open http://localhost:3000 and use "Try the demo" (the web sends `Bearer demo.demo-student`). Set `PYTHON=python3.12` to pick the interpreter.
+
+By hand, in two terminals:
+
+```bash
+# terminal 1 (repository root)
+ALLOW_DEMO_AUTH=true IMAGE_SIGNING_SECRET=dev-insecure-signing-secret uvicorn backend.app.main:app --reload --port 8000
 # terminal 2
 cd web
 NEXT_PUBLIC_API_MODE=http NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api npm run dev
 ```
 
-The backend's `CORS_ORIGINS` must include `http://localhost:3000` (the default).
+The backend's `CORS_ORIGINS` must include the web origin (default `http://localhost:3000`). Slide images: the backend returns `imageUrl` as `/api/sources/{id}/image?t=...`; the web resolves it against the API origin (`web/src/lib/api/url.ts`), see [decision 0011](../decisions/0011-http-mode-integration.md).
+
+Supabase sign-in is optional; with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` set the web sends the Supabase access token, and the backend needs `SUPABASE_JWT_SECRET` (and `ALLOW_DEMO_AUTH` off). That path is not covered by automated tests.
 
 ## Environment variables
 

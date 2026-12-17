@@ -19,9 +19,12 @@ docs/        Product, architecture, API, decisions (ADRs), operations. Start at 
 cd web && npm install && npm run dev        # http://localhost:3000
 # See web/README.md for modes, scripts and tests
 
-# Backend (see docs/operations/local-development.md)
+# Frontend and real backend together (http mode); Ctrl-C stops both
 pip install -r backend/requirements.txt -r aura_core/requirements.txt
-uvicorn backend.app.main:app --reload       # http://localhost:8000
+make dev                                    # web http://localhost:3000, API http://localhost:8000
+
+# Backend alone (see docs/operations/local-development.md)
+ALLOW_DEMO_AUTH=true uvicorn backend.app.main:app --reload   # http://localhost:8000
 
 # Library tests
 pip install -r aura_core/requirements.txt pytest && python -m pytest aura_core/tests

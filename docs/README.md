@@ -14,7 +14,7 @@
 | **API** | |
 | [api/contract.md](api/contract.md) | Every endpoint: request, response, status codes, error format, streaming |
 | **Decisions** | |
-| [decisions/](decisions/) | Architecture decision records 0001 to 0010 |
+| [decisions/](decisions/) | Architecture decision records 0001 to 0011 |
 | **Design** | |
 | [design/README.md](design/README.md) | Pointer to the approved design spec, mockups and the frontend build plan |
 | **Operations** | |

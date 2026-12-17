@@ -43,6 +43,7 @@ export default function SettingsPage() {
     try {
       await delAccount.mutateAsync();
     } catch (e) { setFailed(e); setAccountOpen(false); return; }
+    await qc.cancelQueries();
     qc.clear();
     try {
       await signOut(); // sets the explicit sign-out flag first

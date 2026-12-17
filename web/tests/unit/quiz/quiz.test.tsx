@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Suspense } from 'react';
@@ -128,6 +128,16 @@ describe('Quiz page', () => {
     }
     const h = await screen.findByRole('heading', { name: /You start at / });
     await waitFor(() => expect(document.activeElement).toBe(h));
+  });
+
+  it('Shift+4 sets confidence 4 via the physical key code', async () => {
+    const s = await start();
+    await renderQuiz(s.id);
+    await screen.findByText('1 / 10');
+    fireEvent.keyDown(document.body, { key: '$', code: 'Digit4', shiftKey: true });
+    expect(screen.getByRole('radio', { name: 'Sure' })).toBeChecked();
+    fireEvent.keyDown(document.body, { key: 'C', code: 'KeyC', shiftKey: true });
+    expect(screen.getAllByRole('radio')[2]).toBeChecked();
   });
 
   it('flags a confident wrong answer as a misconception', async () => {

@@ -36,7 +36,8 @@ export default function PlanPage({ params }: { params: Promise<{ subjectId: stri
   const dragFrom = useRef<number | null>(null);
   const queue = useRef<Intent[]>([]);
   const running = useRef(false);
-  const failed = useRef<Intent | null>(null);
+  const paused = useRef(false);
+  const [waiting, setWaiting] = useState(0);
   const back = `/app/subjects/${subjectId}`;
   const latest = () => qc.getQueryData<Plan | null>(["plan", subjectId]);
 
@@ -75,36 +76,32 @@ export default function PlanPage({ params }: { params: Promise<{ subjectId: stri
   };
 
   const drain = async () => {
-    if (running.current) return;
+    if (running.current || paused.current) return;
     running.current = true;
     setBusy(true);
-    while (queue.current.length) {
-      const it = queue.current.shift()!;
-      try { await perform(it); } catch (e) {
-        failed.current = it;
-        queue.current.length = 0;
+    while (queue.current.length && !paused.current) {
+      const it = queue.current[0];
+      try { await perform(it); queue.current.shift(); setWaiting(queue.current.length); } catch (e) {
+        paused.current = true; // keep the failed intent at the head, plus everything queued after it
+        setWaiting(queue.current.length);
         setFocusReq(null);
         setMutationError(e);
         if (it.kind === "move" || it.kind === "moveTo") setAnnounce("Couldn't move the step.");
-        break;
       }
     }
     running.current = false;
     setBusy(false);
   };
   const enqueue = (it: Intent) => {
-    setMutationError(null);
-    failed.current = null;
     queue.current.push(it);
+    setWaiting(queue.current.length);
+    if (!paused.current) setMutationError(null);
     void drain();
   };
   const retry = async () => {
-    const it = failed.current;
+    await plan.refetch(); // payloads are rebuilt from the refetched plan as each intent runs
     setMutationError(null);
-    await plan.refetch(); // pick up server changes so the payload is rebuilt from the latest plan
-    if (!it) return;
-    failed.current = null;
-    queue.current.unshift(it);
+    paused.current = false;
     void drain();
   };
 
@@ -160,7 +157,12 @@ export default function PlanPage({ params }: { params: Promise<{ subjectId: stri
           <h1 className="font-display text-3xl font-bold text-ink">Tonight&apos;s plan</h1>
           <Link href={back} className="text-sm font-semibold text-accent underline underline-offset-4">Back to subject</Link>
         </div>
-        {mutationError != null && <ErrorState error={mutationError} onRetry={() => void retry()} />}
+        {mutationError != null && (
+          <div className="space-y-2">
+            <ErrorState error={mutationError} onRetry={() => void retry()} />
+            <p role="status" className="text-center text-sm text-ink">Couldn&apos;t save. {waiting} change{waiting === 1 ? "" : "s"} waiting.</p>
+          </div>
+        )}
         {body}
       </main>
       <Dialog open={rebuildOpen} onOpenChange={setRebuildOpen}>

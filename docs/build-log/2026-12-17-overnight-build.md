@@ -2,7 +2,7 @@
 
 This page records what was built overnight, the decisions made without asking you, and what's still open. Read this first.
 
-## What was built (all on branch `claude/pensive-edison-i9exbj`, PR aradhyap21/aura#2)
+## What was built (all on branch `claude/pensive-edison-i9exbj`, PR aradhyap21/aura#3)
 
 | Area | Where | State |
 |---|---|---|
@@ -25,7 +25,7 @@ This page records what was built overnight, the decisions made without asking yo
 ## Action needed from you
 
 1. **Revoke the NVIDIA NIM key** that was hard-coded in the old Python files (`nvapi-tDWM…`). It has been removed from the code, but it is still in git history. See `docs/operations/security.md`.
-2. Review and merge PR #2 when you're ready.
+2. Review and merge PR #3 when you're ready.
 3. For a real deployment, set `ALLOW_DEMO_AUTH=false` (now the default), `SUPABASE_JWT_SECRET`, `IMAGE_SIGNING_SECRET`, `NVIDIA_API_KEY`, and `NEXT_PUBLIC_DEMO_LOGIN` unset.
 
 ## Process

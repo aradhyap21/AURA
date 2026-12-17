@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ErrorState } from "@/components/common/ErrorState";
@@ -20,9 +20,12 @@ export function ReviseStep({ subjectId, topic }: { subjectId: string; topic: Top
   const start = useStartQuiz();
   const router = useRouter();
   const key = `aura-revise-${topic.id}`;
-  const [checked, setChecked] = useState<Record<string, boolean>>(() => {
-    try { return typeof window === "undefined" ? {} : JSON.parse(window.sessionStorage.getItem(key) ?? "{}"); } catch { return {}; }
-  });
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    // Read after mount (no hydration mismatch) and again whenever the topic changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    try { setChecked(JSON.parse(window.sessionStorage.getItem(key) ?? "{}")); } catch { setChecked({}); }
+  }, [key]);
   const [requizError, setRequizError] = useState<unknown>(null);
   const tick = (id: string, v: boolean) => setChecked((c) => {
     const n = { ...c, [id]: v };

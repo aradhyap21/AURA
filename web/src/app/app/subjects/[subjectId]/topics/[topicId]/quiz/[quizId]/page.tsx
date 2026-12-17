@@ -65,7 +65,8 @@ export default function QuizPage({ params }: { params: Promise<{ subjectId: stri
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.shiftKey && e.key === "Enter") return;
       if (dialogOpen.current) return;
       const t = e.target as HTMLElement | null;
       const inQuizKeys = !!t?.closest?.("[data-quiz-keys]") && e.key !== "Enter";

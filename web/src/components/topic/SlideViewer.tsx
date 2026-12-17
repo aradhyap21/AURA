@@ -3,6 +3,7 @@
 import { useSource } from "@/lib/api/hooks";
 import type { SourceRef } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
+import { resolveApiUrl } from '@/lib/api/url';
 
 export function SlideViewer({ sources, selectedId, onSelect }: { sources: SourceRef[]; selectedId: string | null; onSelect: (id: string) => void }) {
   const id = selectedId ?? sources[0]?.sourceId ?? "";
@@ -34,7 +35,7 @@ export function SlideViewer({ sources, selectedId, onSelect }: { sources: Source
       </header>
       <div className="relative aspect-video overflow-hidden rounded-xl border border-line bg-chip">
         {/* eslint-disable-next-line @next/next/no-img-element -- mock SVGs served from /public */}
-        {s && <img src={s.imageUrl} alt={`Slide: ${s.fileName} ${s.locator}`} className="size-full object-contain" />}
+        {s && <img src={resolveApiUrl(s.imageUrl)} alt={`Slide: ${s.fileName} ${s.locator}`} className="size-full object-contain" />}
         {s?.caption && <p data-testid="slide-caption" className="absolute inset-x-0 bottom-0 bg-card/95 px-3 py-2 text-sm text-ink">{s.caption}</p>}
       </div>
       <div role="group" aria-label="Slides" className="flex flex-wrap gap-1.5">

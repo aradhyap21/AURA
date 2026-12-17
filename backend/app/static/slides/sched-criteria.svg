@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" font-family="Helvetica, Arial, sans-serif">
+<title>Scheduling criteria and policies</title>
+<rect width="640" height="360" fill="#ffffff"/><rect x="0" y="0" width="640" height="8" fill="#0E7C66"/><text x="32" y="54" font-size="26" font-weight="700" fill="#223333">Scheduling criteria and policies</text>
+<g font-size="17" fill="#223333"><text x="40" y="104">• CPU utilisation and throughput: maximise</text><text x="40" y="138">• Turnaround, waiting and response time: minimise</text><text x="40" y="172">• Turnaround = completion − arrival</text><text x="40" y="206">• Waiting = turnaround − burst</text><text x="40" y="240">• SJF is optimal for average waiting time, but long jobs can starve</text><text x="40" y="274">• Priority scheduling starves low priority; fix: aging</text><text x="40" y="308">• Round Robin: time quantum q; response time ≤ (n−1)·q</text></g>
+</svg>

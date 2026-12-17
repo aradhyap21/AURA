@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" font-family="Helvetica, Arial, sans-serif">
+<title>Inter-process communication</title>
+<rect width="640" height="360" fill="#ffffff"/><rect x="0" y="0" width="640" height="8" fill="#0E7C66"/><text x="32" y="54" font-size="26" font-weight="700" fill="#223333">Inter-process communication</text>
+<text x="160" y="96" font-size="17" font-weight="700" text-anchor="middle" fill="#223333">Shared memory</text>
+<rect x="40" y="116" width="80" height="50" rx="6" fill="#E3E8FA" stroke="#3157D5"/><text x="80" y="146" font-size="15" text-anchor="middle">P1</text>
+<rect x="200" y="116" width="80" height="50" rx="6" fill="#E3E8FA" stroke="#3157D5"/><text x="240" y="146" font-size="15" text-anchor="middle">P2</text>
+<rect x="90" y="214" width="140" height="40" rx="6" fill="#DDF0EA" stroke="#0E7C66"/><text x="160" y="239" font-size="14" text-anchor="middle">shared region</text>
+<path d="M80,166 L110,212 M240,166 L210,212" stroke="#223333" stroke-width="2"/>
+<text x="480" y="96" font-size="17" font-weight="700" text-anchor="middle" fill="#223333">Message passing</text>
+<rect x="360" y="116" width="80" height="50" rx="6" fill="#E3E8FA" stroke="#3157D5"/><text x="400" y="146" font-size="15" text-anchor="middle">P1</text>
+<rect x="520" y="116" width="80" height="50" rx="6" fill="#E3E8FA" stroke="#3157D5"/><text x="560" y="146" font-size="15" text-anchor="middle">P2</text>
+<rect x="410" y="214" width="140" height="40" rx="6" fill="#FBEBD3" stroke="#B4530A"/><text x="480" y="239" font-size="14" text-anchor="middle">kernel: send / receive</text>
+<path d="M400,166 L430,212 M560,166 L530,212" stroke="#223333" stroke-width="2"/>
+<text x="32" y="300" font-size="14" fill="#445">Shared memory: fast after setup, but processes must synchronise themselves.</text><text x="32" y="324" font-size="14" fill="#445">Message passing: kernel on every message, simpler and works across machines.</text>
+</svg>

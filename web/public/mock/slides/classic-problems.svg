@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" font-family="Helvetica, Arial, sans-serif">
+<title>Dining philosophers</title>
+<rect width="640" height="360" fill="#ffffff"/><rect x="0" y="0" width="640" height="8" fill="#0E7C66"/><text x="32" y="54" font-size="26" font-weight="700" fill="#223333">Dining philosophers</text>
+<circle cx="170" cy="200" r="82" fill="#EFE9DB" stroke="#6E6A60"/>
+<g font-size="14" font-weight="700" fill="#223333" text-anchor="middle"><circle cx="170" cy="100" r="22" fill="#DDF0EA" stroke="#0E7C66"/><text x="170" y="105">P0</text><circle cx="265" cy="170" r="22" fill="#DDF0EA" stroke="#0E7C66"/><text x="265" y="175">P1</text><circle cx="228" cy="283" r="22" fill="#DDF0EA" stroke="#0E7C66"/><text x="228" y="288">P2</text><circle cx="112" cy="283" r="22" fill="#DDF0EA" stroke="#0E7C66"/><text x="112" y="288">P3</text><circle cx="75" cy="170" r="22" fill="#DDF0EA" stroke="#0E7C66"/><text x="75" y="175">P4</text></g>
+<g font-size="16" fill="#223333"><text x="340" y="112" font-weight="700">Five philosophers, five chopsticks</text><text x="340" y="146">• Each needs the left and the right one</text><text x="340" y="176">• If all pick up the left one: deadlock</text><text x="340" y="206">• Fixes: allow at most 4 at the table,</text><text x="352" y="228">pick up both or neither, or</text><text x="352" y="250">odd/even pickup order</text><text x="340" y="290" font-size="14" fill="#445">Also: producer-consumer, readers-writers</text></g>
+</svg>

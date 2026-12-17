@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" font-family="Helvetica, Arial, sans-serif">
+<title>OS structure and system calls</title>
+<rect width="640" height="360" fill="#ffffff"/><rect x="0" y="0" width="640" height="8" fill="#0E7C66"/><text x="32" y="54" font-size="26" font-weight="700" fill="#223333">OS structure and system calls</text>
+<rect x="60" y="86" width="520" height="52" rx="6" fill="#DDF0EA" stroke="#0E7C66"/><text x="320" y="118" font-size="18" text-anchor="middle" fill="#223333">User applications (user mode)</text>
+<rect x="60" y="150" width="520" height="40" rx="6" fill="#FBEBD3" stroke="#B4530A"/><text x="320" y="176" font-size="16" text-anchor="middle" fill="#223333">System-call interface (trap into kernel mode)</text>
+<rect x="60" y="202" width="520" height="52" rx="6" fill="#E3E8FA" stroke="#3157D5"/><text x="320" y="226" font-size="16" text-anchor="middle" fill="#223333">Kernel: process, memory, file and device management</text><text x="320" y="245" font-size="13" text-anchor="middle" fill="#445">runs in kernel (privileged) mode</text>
+<rect x="60" y="266" width="520" height="44" rx="6" fill="#EFE9DB" stroke="#6E6A60"/><text x="320" y="294" font-size="16" text-anchor="middle" fill="#223333">Hardware: CPU, memory, disks, I/O devices</text>
+<text x="32" y="338" font-size="13" fill="#555">Examples: open(), read(), fork(), exec(), wait()</text>
+</svg>

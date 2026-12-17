@@ -140,6 +140,22 @@ describe('Quiz page', () => {
     expect(screen.getAllByRole('radio')[2]).toBeChecked();
   });
 
+  it('letters follow the typed character on AZERTY, digits the physical key', async () => {
+    const s = await start();
+    await renderQuiz(s.id);
+    await screen.findByText('1 / 10');
+    // AZERTY: the key labelled "A" sits where QWERTY has Q.
+    fireEvent.keyDown(document.body, { key: 'a', code: 'KeyQ' });
+    expect(screen.getAllByRole('radio')[0]).toBeChecked();
+    // The physical QWERTY "A" position types "q" on AZERTY: it must not pick option A again or anything else.
+    fireEvent.keyDown(document.body, { key: 'd', code: 'KeyD' });
+    fireEvent.keyDown(document.body, { key: 'q', code: 'KeyA' });
+    expect(screen.getAllByRole('radio')[3]).toBeChecked();
+    // AZERTY digits need Shift; unshifted the top row types "'" for Digit4. The physical key still means 4.
+    fireEvent.keyDown(document.body, { key: "'", code: 'Digit4' });
+    expect(screen.getByRole('radio', { name: 'Sure' })).toBeChecked();
+  });
+
   it('flags a confident wrong answer as a misconception', async () => {
     const s = await start();
     await renderQuiz(s.id);

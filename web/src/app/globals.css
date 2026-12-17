@@ -3,6 +3,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  color-scheme: light;
   --bg: #faf7f0;
   --card: #fffdf8;
   --ink: #1b1a17;
@@ -19,6 +20,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --bg: #0d1015;
   --card: #151a22;
   --ink: #eceff4;

@@ -54,7 +54,7 @@ By hand, in two terminals:
 ALLOW_DEMO_AUTH=true IMAGE_SIGNING_SECRET=dev-insecure-signing-secret uvicorn backend.app.main:app --reload --port 8000
 # terminal 2
 cd web
-NEXT_PUBLIC_API_MODE=http NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api npm run dev
+NEXT_PUBLIC_API_MODE=http NEXT_PUBLIC_DEMO_LOGIN=true NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api npm run dev
 ```
 
 The backend's `CORS_ORIGINS` must include the web origin (default `http://localhost:3000`). Slide images: the backend returns `imageUrl` as `/api/sources/{id}/image?t=...`; the web resolves it against the API origin (`web/src/lib/api/url.ts`), see [decision 0011](../decisions/0011-http-mode-integration.md).
@@ -66,7 +66,8 @@ Supabase sign-in is optional; with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_S
 | Variable | Where | Default | Purpose |
 |---|---|---|---|
 | `NEXT_PUBLIC_API_MODE` | web | `mock` | `mock` or `http` |
-| `NEXT_PUBLIC_API_BASE_URL` | web | `/api` | API base |
+| `NEXT_PUBLIC_API_BASE_URL` | web | `/api` | API base. The default needs a reverse proxy forwarding `/api` to the backend; otherwise set the backend URL |
+| `NEXT_PUBLIC_DEMO_LOGIN` | web | `false` | Show "Try the demo" in http mode (always shown in mock mode). `make dev`, `scripts/dev.sh` and `e2e:http` set `true` |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | web | empty | Optional real sign-in (public values) |
 | `DATABASE_URL` | backend | `sqlite:///./aura.db` | Database |
 | `CORS_ORIGINS` | backend | `http://localhost:3000` | Allowed origins |

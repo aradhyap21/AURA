@@ -58,4 +58,14 @@ describe('New subject page', () => {
     expect(await screen.findByText('This subject has reached 300 pages/slides.')).toBeInTheDocument();
     vi.restoreAllMocks();
   });
+  it('prefills and locks the form from the saved subject when ?subject= is present after a reload', async () => {
+    const sub = await api.createSubject({ name: 'Networks', examDate: '2026-12-01', examType: 'End-sem' });
+    window.history.replaceState(null, '', `/?subject=${sub.id}`);
+    renderPage();
+    await waitFor(() => expect(screen.getByLabelText('Subject name')).toHaveValue('Networks'));
+    expect(screen.getByLabelText('Subject name')).toBeDisabled();
+    expect(screen.getByLabelText('Exam date')).toHaveValue('2026-12-01');
+    expect(screen.getByLabelText('Exam type (optional)')).toHaveValue('End-sem');
+    expect(screen.getByLabelText('Exam type (optional)')).toBeDisabled();
+  });
 });

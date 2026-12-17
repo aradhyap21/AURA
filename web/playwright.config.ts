@@ -25,6 +25,7 @@ const apiEnv = {
 };
 const httpWebEnv = {
   NEXT_PUBLIC_API_MODE: "http",
+  NEXT_PUBLIC_DEMO_LOGIN: "true",
   NEXT_PUBLIC_API_BASE_URL: `http://localhost:${API_PORT}/api`,
   NEXT_DIST_DIR: ".next-http",
 };

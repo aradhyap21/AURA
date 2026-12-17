@@ -83,12 +83,16 @@ export default function QuizPage({ params }: { params: Promise<{ subjectId: stri
         return;
       }
       if (reviewed || answer.isPending || !current) return;
-      // Prefer the physical key (Shift+4 reports key "$"); fall back to key when code is empty.
+      // Letters follow the character typed, so the key labelled "A" picks A on any layout (AZERTY, Dvorak…).
+      // Only when the browser reports no printable character do we fall back to the physical key.
+      // Digits follow the physical key: Shift+4 reports "$" and AZERTY's unshifted top row reports "'" etc.
       const code = e.code ?? "";
+      const key = e.key ?? "";
+      const printable = key.length === 1;
       const letterM = /^Key([A-D])$/.exec(code);
       const digitM = /^(?:Digit|Numpad)([1-5])$/.exec(code);
-      const letter = letterM ? letterM[1] : code ? null : e.key.toUpperCase();
-      const digit = digitM ? digitM[1] : code ? null : e.key;
+      const letter = printable ? key.toUpperCase() : letterM ? letterM[1] : null;
+      const digit = digitM ? digitM[1] : code ? null : key;
       const li = letter ? LETTERS.findIndex((l) => l === letter) : -1;
       if (li >= 0 && li < current.options.length) { setPicked(li); return; }
       if (digit && /^[1-5]$/.test(digit)) setConfidence(Number(digit) as Confidence);

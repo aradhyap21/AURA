@@ -56,7 +56,7 @@ Each frontend task was built test-first by an implementer agent, then reviewed b
 - **Final fix wave** also included these: demo seed off by default, a server-rendered landing page in mock mode, the plan auto-updating after quizzes (spec §4.3), and the file-remove and subject-edit UI.
 - **Parked:** the PDF page count at upload has no timeout. It's bounded only by the 50 MB cap. *If wrong:* a crafted PDF ties up one request thread.
 - **Parked:** LibreOffice conversion can take twice the time budget and leave a stray process. *If wrong:* slow legacy conversions.
-- **Parked:** quiz letter keys use physical key codes, which mismatch on AZERTY and Dvorak keyboards. *Follow-up:* read letters by character, digits by code.
+- ~~**Parked:** quiz letter keys use physical key codes, which mismatch on AZERTY and Dvorak keyboards.~~ **Fixed 17 Dec:** letters now follow the typed character, and digits the physical key.
 - **Parked:** a very fast double "Send" could upload queued files twice. The button is disabled while uploading.
 
 ## Deferred minors (known, not blocking)

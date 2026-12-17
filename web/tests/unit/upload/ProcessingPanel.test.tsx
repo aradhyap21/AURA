@@ -8,6 +8,7 @@ let files: Partial<SubjectFile>[] = [];
 vi.mock("@/lib/api/hooks", () => ({
   useFiles: () => ({ data: files }),
   useRetryFile: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteFile: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 const base = { id: "f1", name: "notes.pdf", kind: "pdf", stage: "diagrams" } as const;

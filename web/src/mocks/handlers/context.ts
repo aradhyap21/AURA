@@ -36,15 +36,27 @@ export interface Ctx {
   save: () => void;
 }
 
+// Requests of one user run one at a time (like a database transaction), so two parallel uploads never overwrite each other's state.
+const queues = new Map<string, Promise<void>>();
+
 export function withUser(fn: (c: Ctx) => Response | Promise<Response>): HttpResponseResolver<PathParams> {
   return async ({ request, params }) => {
     const userId = userIdFromRequest(request);
     if (!userId) return errorResponse(401, 'unauthorized', 'Please sign in to continue.');
-    const state = loadState(userId);
-    if (syncFiles(state, now())) saveState(state);
-    const p: Record<string, string> = {};
-    for (const [k, v] of Object.entries(params)) p[k] = Array.isArray(v) ? v[0] : (v as string);
-    return fn({ request, params: p, userId, state, save: () => saveState(state) });
+    const prev = queues.get(userId) ?? Promise.resolve();
+    let release!: () => void;
+    const mine = new Promise<void>((r) => { release = r; });
+    queues.set(userId, prev.then(() => mine));
+    await prev;
+    try {
+      const state = loadState(userId);
+      if (syncFiles(state, now())) saveState(state);
+      const p: Record<string, string> = {};
+      for (const [k, v] of Object.entries(params)) p[k] = Array.isArray(v) ? v[0] : (v as string);
+      return await fn({ request, params: p, userId, state, save: () => saveState(state) });
+    } finally {
+      release();
+    }
   };
 }
 

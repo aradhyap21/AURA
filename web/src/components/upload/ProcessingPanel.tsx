@@ -1,8 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { FileText, Image as ImageIcon, Presentation } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useFiles, useRetryFile } from "@/lib/api/hooks";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ApiError } from "@/lib/api/client";
+import { useDeleteFile, useFiles, useRetryFile } from "@/lib/api/hooks";
 import type { FileStage, SubjectFile } from "@/lib/api/types";
 
 const STAGE_LABEL: Record<FileStage, string> = {
@@ -18,6 +21,18 @@ const stageLabel = (f: SubjectFile) =>
 export function ProcessingPanel({ subjectId }: { subjectId: string }) {
   const { data: files } = useFiles(subjectId);
   const retry = useRetryFile();
+  const del = useDeleteFile();
+  const [target, setTarget] = useState<SubjectFile | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const confirmRemove = async () => {
+    if (!target) return;
+    try {
+      await del.mutateAsync({ fileId: target.id, subjectId });
+      setTarget(null);
+    } catch (err) {
+      setRemoveError(err instanceof ApiError ? err.message : "Something went wrong. Try again.");
+    }
+  };
   const list = files ?? [];
   const running = list.some((f) => f.stage !== "done" && f.stage !== "failed");
   return (
@@ -41,6 +56,9 @@ export function ProcessingPanel({ subjectId }: { subjectId: string }) {
                   {f.stage === "failed" && <span aria-hidden className="size-2 rounded-full bg-bad" />}
                   {stageLabel(f)}
                 </span>
+                {!active && (
+                  <Button size="sm" variant="ghost" aria-label={`Remove ${f.name}`} onClick={() => { setRemoveError(null); setTarget(f); }}>Remove</Button>
+                )}
               </div>
               {active && f.stage !== "queued" && !f.progress && (
                 <div role="progressbar" aria-label={`${f.name} working`} aria-valuetext="Working…" className="h-1.5 overflow-hidden rounded-full bg-chip">
@@ -63,6 +81,19 @@ export function ProcessingPanel({ subjectId }: { subjectId: string }) {
         })}
       </ul>
       <p className="mt-4 text-sm text-ink">Topics appear as soon as the first files finish.</p>
+      <Dialog open={!!target} onOpenChange={(o) => { if (!o) setTarget(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remove {target?.name}?</DialogTitle>
+            <DialogDescription>Topics that came only from this file are rebuilt without it. This can&apos;t be undone.</DialogDescription>
+          </DialogHeader>
+          {removeError && <p role="alert" className="text-sm text-bad">{removeError}</p>}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setTarget(null)}>Cancel</Button>
+            <Button variant="outline" className="border-2 border-bad" disabled={del.isPending} onClick={() => void confirmRemove()}>Remove file</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

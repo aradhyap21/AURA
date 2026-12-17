@@ -47,8 +47,8 @@ describe('New subject page', () => {
   it('shows one processing row and one rejection when the server rejects one of two files', async () => {
     const real = api.uploadFiles;
     vi.spyOn(api, 'uploadFiles').mockImplementation(async (id, items) => {
-      const res = await real(id, items.slice(0, 1));
-      return { ...res, rejected: [{ name: items[1].file.name, reason: 'This subject has reached 300 pages/slides.' }] };
+      if (items[0].file.name === 'b.pdf') return { accepted: [], rejected: [{ name: 'b.pdf', reason: 'This subject has reached 300 pages/slides.' }] };
+      return real(id, items);
     });
     renderPage();
     await userEvent.type(screen.getByLabelText('Subject name'), 'Networks');

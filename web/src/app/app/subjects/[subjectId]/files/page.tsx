@@ -1,6 +1,6 @@
 "use client";
 
-import { use } from "react";
+import { use, useState } from "react";
 import { AppHeader } from "@/components/brand/AppHeader";
 import { UsageMeter } from "@/components/common/UsageMeter";
 import { ErrorState } from "@/components/common/ErrorState";
@@ -12,6 +12,7 @@ import { RejectedList } from "@/components/upload/RejectedList";
 import { useUploader } from "@/components/upload/useUploader";
 import { Button } from "@/components/ui/button";
 import { useFiles, useSubject } from "@/lib/api/hooks";
+import { ApiError } from "@/lib/api/client";
 import { LIMITS } from "@/lib/learning/limits";
 
 export default function AddFilesPage({ params }: { params: Promise<{ subjectId: string }> }) {
@@ -19,7 +20,13 @@ export default function AddFilesPage({ params }: { params: Promise<{ subjectId: 
   const { data: subject, error, refetch } = useSubject(subjectId);
   const { data: files } = useFiles(subjectId);
   const up = useUploader(subjectId);
+  const [formError, setFormError] = useState<string | null>(null);
   const fileCount = (files?.length ?? 0) + up.pending.length;
+
+  const send = async () => {
+    setFormError(null);
+    try { await up.send(); } catch (err) { setFormError(err instanceof ApiError ? err.message : "Something went wrong. Try again."); }
+  };
 
   return (
     <>
@@ -33,11 +40,12 @@ export default function AddFilesPage({ params }: { params: Promise<{ subjectId: 
           <div className="space-y-6">
             <h1 className="font-display text-3xl font-bold text-ink">Add <em className="text-accent">files</em></h1>
             <DropZone onFiles={up.add} existingCount={fileCount} />
-            <FileRoleList items={up.pending} onChange={up.setRole} onRemove={up.remove} />
+            <FileRoleList items={up.pending} onChange={up.setRole} onRemove={up.remove} onRetry={(k) => void up.retry(k)} />
             <RejectedList items={up.rejected} />
             <RoleExplainer />
             <UsageMeter used={fileCount} limit={LIMITS.filesPerSubject} label="files" />
-            <Button disabled={up.uploading || up.pending.length === 0} onClick={() => void up.send()} className="bg-accent text-on-accent hover:bg-accent/90">
+            {formError && <p role="alert" className="text-sm text-bad">{formError}</p>}
+            <Button disabled={up.uploading || up.pending.length === 0} onClick={() => void send()} className="bg-accent text-on-accent hover:bg-accent/90">
               {up.uploading ? "Uploading…" : "Upload files"}
             </Button>
           </div>

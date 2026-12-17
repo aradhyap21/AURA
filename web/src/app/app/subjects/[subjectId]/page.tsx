@@ -85,7 +85,7 @@ export default function SubjectPage({ params }: { params: Promise<{ subjectId: s
       <main className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_340px]">
         <div className="min-w-0 space-y-6">
           <SubjectHeader
-            subjectId={subjectId} count={data?.topics.length ?? 0} files={fileList}
+            subjectId={subjectId} subject={subject.data} count={data?.topics.length ?? 0} files={fileList}
             hasUnits={(data?.units.length ?? 0) > 0} view={view} onView={setView}
           />
           {body}

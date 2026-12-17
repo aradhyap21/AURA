@@ -13,7 +13,7 @@ import { useUploader } from "@/components/upload/useUploader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/client";
-import { useCreateSubject, useFiles } from "@/lib/api/hooks";
+import { useCreateSubject, useFiles, useSubject } from "@/lib/api/hooks";
 import { LIMITS } from "@/lib/learning/limits";
 
 export default function NewSubjectPage() {
@@ -28,6 +28,9 @@ export default function NewSubjectPage() {
   const create = useCreateSubject();
   const up = useUploader(subjectId);
   const { data: files } = useFiles(subjectId ?? "");
+  // After a reload with ?subject= the form shows (and locks) the saved subject's details.
+  const { data: saved } = useSubject(subjectId ?? "");
+  const shown = subjectId && saved ? { name: saved.name, examDate: saved.examDate ?? "", examType: saved.examType ?? "" } : { name, examDate, examType };
   const fileCount = (files?.length ?? 0) + up.pending.length;
   const busy = create.isPending || up.uploading;
 
@@ -59,22 +62,22 @@ export default function NewSubjectPage() {
           <div className="space-y-4">
             <div>
               <label htmlFor="subject-name" className="mb-1 block text-sm font-medium text-ink">Subject name</label>
-              <Input id="subject-name" value={name} disabled={!!subjectId} onChange={(e) => setName(e.target.value)} aria-invalid={!!nameError} aria-describedby={nameError ? "name-error" : undefined} placeholder="e.g. Operating Systems" />
+              <Input id="subject-name" value={shown.name} disabled={!!subjectId} onChange={(e) => setName(e.target.value)} aria-invalid={!!nameError} aria-describedby={nameError ? "name-error" : undefined} placeholder="e.g. Operating Systems" />
               {nameError && <p id="name-error" role="alert" className="mt-1 text-sm text-bad">{nameError}</p>}
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="exam-date" className="mb-1 block text-sm font-medium text-ink">Exam date</label>
-                <Input id="exam-date" type="date" value={examDate} disabled={!!subjectId} onChange={(e) => setExamDate(e.target.value)} />
+                <Input id="exam-date" type="date" value={shown.examDate} disabled={!!subjectId} onChange={(e) => setExamDate(e.target.value)} />
               </div>
               <div>
                 <label htmlFor="exam-type" className="mb-1 block text-sm font-medium text-ink">Exam type (optional)</label>
-                <Input id="exam-type" value={examType} disabled={!!subjectId} onChange={(e) => setExamType(e.target.value)} placeholder="e.g. End-sem" />
+                <Input id="exam-type" value={shown.examType} disabled={!!subjectId} onChange={(e) => setExamType(e.target.value)} placeholder="e.g. End-sem" />
               </div>
             </div>
           </div>
           <DropZone onFiles={up.add} existingCount={fileCount} />
-          <FileRoleList items={up.pending} onChange={up.setRole} onRemove={up.remove} />
+          <FileRoleList items={up.pending} onChange={up.setRole} onRemove={up.remove} onRetry={(k) => void up.retry(k, subjectId)} />
           <RejectedList items={up.rejected} />
           <RoleExplainer />
           <UsageMeter used={fileCount} limit={LIMITS.filesPerSubject} label="files" />

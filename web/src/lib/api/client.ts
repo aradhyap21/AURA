@@ -49,6 +49,7 @@ async function send(path: string, opts: Opts = {}): Promise<Response> {
     if (parsed && typeof parsed.code === 'string' && typeof parsed.message === 'string') {
       throw new ApiError(res.status, parsed.code, parsed.message, parsed.detail);
     }
+    if (res.status === 413) throw new ApiError(413, 'invalid', 'This file is too large to upload. Try a smaller file.');
     throw new ApiError(res.status, 'server', GENERIC_MESSAGE);
   }
   return res;

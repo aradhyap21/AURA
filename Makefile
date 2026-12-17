@@ -1,7 +1,7 @@
 .PHONY: dev backend web test
 
 # Dev-only defaults: demo tokens on, fixed image-signing secret so image URLs survive --reload restarts.
-DEV_ENV = ALLOW_DEMO_AUTH=true IMAGE_SIGNING_SECRET=$${IMAGE_SIGNING_SECRET:-dev-insecure-signing-secret}
+DEV_ENV = ALLOW_DEMO_AUTH=true SEED_DEMO_SUBJECT=true IMAGE_SIGNING_SECRET=$${IMAGE_SIGNING_SECRET:-dev-insecure-signing-secret}
 
 dev:
 	./scripts/dev.sh

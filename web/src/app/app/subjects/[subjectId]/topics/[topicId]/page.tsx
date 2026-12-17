@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -41,6 +41,13 @@ export default function TopicPage({ params }: { params: Promise<{ subjectId: str
 
   const q = search.get("tab");
   const current: Tab = tab ?? (TABS.includes(q as Tab) ? (q as Tab) : "notes");
+  // On narrow screens the tab strip scrolls: keep the active tab visible on mount and when it changes.
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const loaded = Boolean(topic.data);
+  useEffect(() => {
+    tabsRef.current?.querySelector<HTMLElement>('[role="tab"][data-state="active"]')
+      ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [current, loaded]);
   function changeTab(v: string) {
     setTab(v as Tab);
     const sp = new URLSearchParams(search.toString());
@@ -83,7 +90,7 @@ export default function TopicPage({ params }: { params: Promise<{ subjectId: str
         <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
           <div className="min-w-0 space-y-6">
             <Tabs value={current} onValueChange={changeTab}>
-              <TabsList className="max-w-full justify-start overflow-x-auto">
+              <TabsList ref={tabsRef} className="max-w-full justify-start overflow-x-auto">
                 <TabsTrigger value="notes">Exam notes</TabsTrigger>
                 <TabsTrigger value="definitions">Key definitions</TabsTrigger>
                 <TabsTrigger value="past-papers">Past-paper questions</TabsTrigger>

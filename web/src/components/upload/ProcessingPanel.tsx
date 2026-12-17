@@ -44,7 +44,7 @@ export function ProcessingPanel({ subjectId }: { subjectId: string }) {
               </div>
               {active && f.stage !== "queued" && !f.progress && (
                 <div role="progressbar" aria-label={`${f.name} working`} aria-valuetext="Working…" className="h-1.5 overflow-hidden rounded-full bg-chip">
-                  <div className="h-full w-1/3 animate-pulse rounded-full bg-accent" />
+                  <div className="h-full w-1/3 motion-safe:animate-pulse rounded-full bg-accent" />
                 </div>
               )}
               {active && f.stage !== "queued" && f.progress && (

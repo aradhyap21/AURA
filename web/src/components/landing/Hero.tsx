@@ -88,6 +88,7 @@ export function Hero() {
             ))}
           </div>
         </div>
+        {/* Sticky note: fixed paper colours on purpose (a physical note stays yellow with dark ink in both themes), so no theme tokens. */}
         <div className="font-display absolute right-0 top-28 w-[190px] rotate-3 rounded bg-[#FFF3C4] px-3.5 py-3 text-[15px] font-semibold leading-snug text-[#1B1A17] shadow-lg">
           Exam in 2 days. 3 hours tonight. Plan ready ✓
         </div>

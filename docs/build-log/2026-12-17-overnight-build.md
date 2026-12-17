@@ -54,10 +54,10 @@ Each frontend task was built test-first by an implementer agent, then reviewed b
 - **Old .ppt/.doc files:** still accepted, because the spec lists them. They're converted with LibreOffice if it's installed; otherwise the student gets an honest "save as .pptx/.docx" message. *If wrong:* users on a server without LibreOffice can't use old files.
 - **Real page counts:** the backend reads them at upload, with a new per-file message ("this file has N pages, room for M more"). *If wrong:* a little extra CPU per upload.
 - **Final fix wave** also included these: demo seed off by default, a server-rendered landing page in mock mode, the plan auto-updating after quizzes (spec §4.3), and the file-remove and subject-edit UI.
-- **Parked:** the PDF page count at upload has no timeout. It's bounded only by the 50 MB cap. *If wrong:* a crafted PDF ties up one request thread.
-- **Parked:** LibreOffice conversion can take twice the time budget and leave a stray process. *If wrong:* slow legacy conversions.
+- ~~**Parked:** the PDF page count at upload has no timeout.~~ **Fixed 17 Dec:** upload now reads the declared page count in one bounded linear scan, with no parse or page-tree walk. When no count is readable it falls back to the size estimate, and the worker still enforces the real cap.
+- ~~**Parked:** LibreOffice conversion can take twice the time budget and leave a stray process.~~ **Fixed 17 Dec:** conversion and extraction share one budget, and LibreOffice runs in its own process group, which is killed on timeout.
 - ~~**Parked:** quiz letter keys use physical key codes, which mismatch on AZERTY and Dvorak keyboards.~~ **Fixed 17 Dec:** letters now follow the typed character, and digits the physical key.
-- **Parked:** a very fast double "Send" could upload queued files twice. The button is disabled while uploading.
+- ~~**Parked:** a very fast double "Send" could upload queued files twice.~~ **Fixed 17 Dec:** files are claimed synchronously when Send runs, and the 2-request cap is shared across every Send and Retry.
 
 ## Deferred minors (known, not blocking)
 

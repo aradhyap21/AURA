@@ -46,6 +46,44 @@ describe('useUploader', () => {
     expect(result.current.pending[0]).toMatchObject({ status: 'failed', error: 'Something went wrong. Try again.' });
   });
 
+  it('a quick second Send never uploads a file twice, and the 2-in-flight cap holds across both', async () => {
+    const sent: string[] = [];
+    let inFlight = 0, max = 0;
+    vi.spyOn(api, 'uploadFiles').mockImplementation(async (_id, items) => {
+      sent.push(items[0].file.name);
+      inFlight += 1; max = Math.max(max, inFlight);
+      await new Promise((r) => setTimeout(r, 15));
+      inFlight -= 1;
+      return { accepted: [accepted(items[0].file.name) as never], rejected: [] };
+    });
+    const { result } = renderHook(() => useUploader('s'), { wrapper });
+    act(() => result.current.add(['a', 'b', 'c', 'd'].map((n) => file(`${n}.pdf`))));
+    // Two Sends in the same tick: the second sees the same (stale) pending list as the first.
+    await act(async () => { await Promise.all([result.current.send(), result.current.send()]); });
+    await waitFor(() => expect(result.current.uploading).toBe(false));
+    expect([...sent].sort()).toEqual(['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf']);
+    expect(max).toBeLessThanOrEqual(2);
+    expect(result.current.pending).toEqual([]);
+  });
+
+  it('files added during an upload go out on the next Send without resending the first batch', async () => {
+    const sent: string[] = [];
+    vi.spyOn(api, 'uploadFiles').mockImplementation(async (_id, items) => {
+      sent.push(items[0].file.name);
+      await new Promise((r) => setTimeout(r, 15));
+      return { accepted: [accepted(items[0].file.name) as never], rejected: [] };
+    });
+    const { result } = renderHook(() => useUploader('s'), { wrapper });
+    act(() => result.current.add([file('a.pdf'), file('b.pdf'), file('c.pdf')]));
+    let first!: Promise<void>;
+    act(() => { first = result.current.send(); });
+    act(() => result.current.add([file('d.pdf')]));
+    await act(async () => { await Promise.all([first, result.current.send()]); });
+    await waitFor(() => expect(result.current.uploading).toBe(false));
+    expect([...sent].sort()).toEqual(['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf']);
+    expect(result.current.pending).toEqual([]);
+  });
+
   it('has at most 2 requests in flight and collects rejections per file', async () => {
     let inFlight = 0, max = 0;
     vi.spyOn(api, 'uploadFiles').mockImplementation(async (_id, items) => {

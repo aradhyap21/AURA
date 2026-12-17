@@ -32,10 +32,14 @@ class ExtractionError(Exception):
 
 
 class Budget:
-    """A per-file time budget, checked between pages and slides."""
+    """A per-file time budget, checked between pages and slides. One budget covers every step for a file
+    (legacy conversion and extraction share it), so a file never gets more than its allowance in total."""
 
     def __init__(self, seconds: float = DEFAULT_TIMEOUT_S):
         self.deadline = time.monotonic() + seconds
+
+    def remaining(self) -> float:
+        return max(0.0, self.deadline - time.monotonic())
 
     def check(self) -> None:
         if time.monotonic() > self.deadline:
@@ -66,17 +70,32 @@ def estimate_pages(kind: str, size_bytes: int) -> int:
     return max(1, math.ceil(size_bytes / KB / per))
 
 
+# A page-tree node declares its page count: "<< /Type /Pages ... /Count N >>" (keys in either order).
+_PAGES_COUNT = re.compile(
+    rb"/Type\s*/Pages\b[^>]{0,2000}?/Count\s+(\d{1,7})|/Count\s+(\d{1,7})[^>]{0,2000}?/Type\s*/Pages\b"
+)
+_MAX_SANE_PAGES = 100_000
+
+
+def _declared_pdf_pages(data: bytes) -> int | None:
+    """The root page tree's declared /Count, found with one bounded linear scan (no parsing, no tree walk).
+    The root holds the largest count. None when the count lives in a compressed object stream or looks absurd;
+    the caller then falls back to the size estimate, and the worker enforces the real cap during extraction."""
+    best = 0
+    for m in _PAGES_COUNT.finditer(data):
+        best = max(best, int(m.group(1) or m.group(2)))
+    return best if 0 < best <= _MAX_SANE_PAGES else None
+
+
 def count_pages(kind: str, fh) -> int | None:
-    """The real page or slide count of an uploaded file, read cheaply (no text extraction). None when it can't be counted."""
+    """The real page or slide count of an uploaded file, read cheaply and boundedly at upload time
+    (no text extraction, no page-tree walk). None when it can't be counted."""
     if kind not in ("pdf", "pptx"):
         return None
     try:
         fh.seek(0)
         if kind == "pdf":
-            import pdfplumber
-
-            with pdfplumber.open(fh) as pdf:
-                n = len(pdf.pages)
+            n = _declared_pdf_pages(fh.read()) or 0
         else:
             with zipfile.ZipFile(fh) as z:
                 n = sum(1 for name in z.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", name))
@@ -99,24 +118,55 @@ def legacy_ext(name: str) -> str | None:
     return ext if ext in LEGACY_TARGET else None
 
 
-def convert_legacy(ext: str, data: bytes, timeout_s: float = DEFAULT_TIMEOUT_S) -> bytes:
-    """Converts an old .ppt/.doc to .pptx/.docx with LibreOffice when `soffice` is on PATH, within the time budget."""
+def _kill_tree(proc: subprocess.Popen) -> None:
+    """soffice is a wrapper that starts soffice.bin; killing only the wrapper would orphan it, so kill the group."""
+    try:
+        if os.name == "posix":
+            import signal
+
+            os.killpg(proc.pid, signal.SIGKILL)
+        else:
+            proc.kill()
+    except (ProcessLookupError, PermissionError, OSError):
+        pass
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        pass
+
+
+def convert_legacy(ext: str, data: bytes, budget: Budget | None = None) -> bytes:
+    """Converts an old .ppt/.doc to .pptx/.docx with LibreOffice when `soffice` is on PATH. It spends from the
+    file's shared time budget (extraction gets only what is left) and leaves no LibreOffice process behind."""
     soffice = shutil.which("soffice")
     if not soffice:
         raise ExtractionError(LEGACY_ERROR)
+    budget = budget or Budget()
+    budget.check()
     target = LEGACY_TARGET[ext]
     with tempfile.TemporaryDirectory(prefix="aura-convert-") as tmp:
         src = os.path.join(tmp, f"in.{ext}")
         with open(src, "wb") as fh:
             fh.write(data)
+        proc = subprocess.Popen(
+            [soffice, "--headless", "--norestore", f"-env:UserInstallation=file://{tmp}/profile",
+             "--convert-to", target, "--outdir", tmp, src],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            start_new_session=(os.name == "posix"),  # own process group, so the timeout can kill soffice.bin too
+        )
         try:
-            subprocess.run([soffice, "--headless", "--norestore", f"-env:UserInstallation=file://{tmp}/profile",
-                            "--convert-to", target, "--outdir", tmp, src],
-                           check=True, capture_output=True, timeout=max(1.0, timeout_s))
+            code = proc.wait(timeout=max(0.1, budget.remaining()))
+        except subprocess.TimeoutExpired as e:
+            _kill_tree(proc)
+            raise ExtractionError(TOO_COMPLEX) from e
+        finally:
+            if proc.poll() is None:
+                _kill_tree(proc)
+        try:
+            if code != 0:
+                raise RuntimeError(f"soffice exited with {code}")
             with open(os.path.join(tmp, f"in.{target}"), "rb") as fh:
                 return fh.read()
-        except subprocess.TimeoutExpired as e:
-            raise ExtractionError(TOO_COMPLEX) from e
         except Exception as e:  # noqa: BLE001
             raise ExtractionError(LEGACY_ERROR) from e
 
@@ -311,9 +361,12 @@ def _sectioned(text: str, target_words: int = 220) -> list[dict]:
     return chunks
 
 
-def extract(kind: str, data: bytes, timeout_s: float = DEFAULT_TIMEOUT_S) -> tuple[list[dict], int]:
-    """Returns (chunks, real page/slide count; 0 when the format has no pages). Raises ExtractionError over the time budget."""
-    budget = Budget(timeout_s)
+def extract(kind: str, data: bytes, timeout_s: float = DEFAULT_TIMEOUT_S,
+            budget: Budget | None = None) -> tuple[list[dict], int]:
+    """Returns (chunks, real page/slide count; 0 when the format has no pages). Raises ExtractionError over the time
+    budget. Pass `budget` to share one allowance with earlier steps (legacy conversion); otherwise a fresh one starts."""
+    budget = budget or Budget(timeout_s)
+    budget.check()
     if kind in ("pdf", "pptx", "docx"):
         fn = {"pdf": extract_pdf, "pptx": extract_pptx, "docx": extract_docx}[kind]
         chunks, pages = fn(data, budget)

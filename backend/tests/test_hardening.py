@@ -225,7 +225,7 @@ def test_image_token_tampered_or_expired(client):
     r = client.get(f"/api/sources/{src_id}/image?t={good}")
     assert r.status_code == 200 and r.headers["x-content-type-options"] == "nosniff"
     exp, mac = good.split(".")
-    assert client.get(f"/api/sources/{src_id}/image?t={exp}.{mac[:-1]}0").status_code == 401  # tampered mac
+    assert client.get(f"/api/sources/{src_id}/image?t={exp}.{mac[:-1]}{"1" if mac[-1] == "0" else "0"}").status_code == 401  # tampered mac
     assert client.get(f"/api/sources/{src_id}/image?t={int(exp) + 99}.{mac}").status_code == 401  # tampered expiry
     old = sign_image_token(settings, src_id, now=time.time() - 7200)
     assert client.get(f"/api/sources/{src_id}/image?t={old}").status_code == 401  # expired

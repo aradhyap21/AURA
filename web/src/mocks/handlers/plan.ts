@@ -16,17 +16,18 @@ export const planHandlers = [
     if (!sub) return notFound();
     const b = (await c.request.json().catch(() => ({}))) as { minutes?: unknown };
     if (typeof b.minutes !== 'number' || !Number.isFinite(b.minutes)) return errorResponse(400, 'invalid', 'Tell us how many minutes you have.');
+    const minutes = Math.round(b.minutes); // whole minutes, halves round up
     const topics = c.state.topics.filter((t) => t.subjectId === sub.id);
     const drafts = buildPlan(topics.map((t) => {
       const p = c.state.progress[t.id] ?? initialProgress();
       return { id: t.id, title: t.title, priority: t.priority, status: topicStatus(p), hasMisconception: p.unresolvedMisconception };
-    }), b.minutes);
+    }), minutes);
     const id = `plan_${sub.id}_${Math.random().toString(36).slice(2, 8)}`;
     const steps: PlanStep[] = drafts.map((d, i) => ({
       id: `${id}_s${i + 1}`, topicId: d.topicId, title: topics.find((t) => t.id === d.topicId)!.title,
       minutes: d.minutes, label: d.label, done: false,
     }));
-    const plan: Plan = { id, subjectId: sub.id, minutes: Math.min(480, Math.max(15, b.minutes)), createdAt: now().toISOString(), steps };
+    const plan: Plan = { id, subjectId: sub.id, minutes: Math.min(480, Math.max(15, minutes)), createdAt: now().toISOString(), steps };
     c.state.plans = [...c.state.plans.filter((p) => p.subjectId !== sub.id), plan];
     c.save();
     return HttpResponse.json(plan, { status: 201 });

@@ -64,7 +64,7 @@ def test_start_statuses_and_mode_conflict(api):
     assert r.status_code == 201 and r.json()["total"] == 10 and r.json()["current"]["level"] == 1
     assert api.post(f"/topics/{tid}/quizzes", {"mode": "quiz"}).status_code == 200
     r = api.post(f"/topics/{tid}/quizzes", {"mode": "placement"})
-    assert r.status_code == 409 and r.json() == {"code": "invalid", "message": "Finish or exit your current quiz first."}
+    assert r.status_code == 409 and r.json() == {"code": "invalid", "message": "You have a quiz in progress for this topic. Resume it first."}
     assert api.post(f"/topics/{tid}/quizzes", {"mode": "nope"}).status_code == 400
 
 

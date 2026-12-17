@@ -10,7 +10,7 @@ from ...errors import ApiError, not_found
 from ...views import progress_of, progress_view
 from ..ai.base import AIProvider
 from ..processing.generation import top_up_written
-from .quiz import store_progress
+from .quiz import store_progress, sync_plan_steps
 from .rules import PASS_MARK, apply_written_score
 
 
@@ -59,8 +59,14 @@ def submit_written(db: Session, user: m.User, ws: m.WrittenSession, topic: m.Top
         raise not_found()
     score, feedback = provider.mark_written(item.prompt, text, item.reference, list(item.keywords or []))
     score = max(0.0, min(1.0, float(score)))
-    after = apply_written_score(progress_of(topic), score)
-    store_progress(db, user.id, topic, after)
+    current = progress_of(topic)
+    # Only apply the score when the topic is still at the level this question was asked at; otherwise report the result only.
+    if ws.level == current.level:
+        after = apply_written_score(current, score)
+        store_progress(db, user.id, topic, after)
+        sync_plan_steps(db, topic, after)
+    else:
+        after = current
     pv = progress_view(after)
     ws.text, ws.score, ws.passed, ws.feedback = text, score, score >= PASS_MARK, feedback
     ws.progress_json = pv.model_dump(by_alias=True)

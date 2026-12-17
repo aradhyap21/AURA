@@ -7,9 +7,9 @@ from sqlalchemy.orm import Session
 from .. import models as m
 from .. import schemas as s
 from ..deps import current_user, get_db, get_manager, get_storage, owned_file, owned_subject
-from ..errors import invalid
-from ..services.learning.limits import LIMITS, check_file, rejection_message
-from ..services.processing.extract import estimate_pages, kind_of
+from ..errors import ApiError, invalid
+from ..services.learning.limits import LIMITS, check_file, page_cap_message, rejection_message
+from ..services.processing.extract import count_pages, estimate_pages, kind_of
 from ..services.processing.pipeline import ProcessingManager
 from ..services.storage import Storage
 from ..views import counted_pages, file_view
@@ -56,9 +56,10 @@ def upload_files(subject_id: str, response: Response, background: BackgroundTask
             rejected.append(s.UploadRejection(name=name, reason=rejection_message(rej)))
             continue
         kind = kind_of(name)
-        est = estimate_pages(kind, size)
+        real = count_pages(kind, up.file)  # the real page or slide count; the size estimate is only a fallback
+        est = real if real is not None else estimate_pages(kind, size)
         if pages + est > LIMITS["pagesPerSubject"]:
-            rejected.append(s.UploadRejection(name=name, reason=rejection_message("too_many_pages")))
+            rejected.append(s.UploadRejection(name=name, reason=page_cap_message(est, pages)))
             continue
         r = role[i] if i < len(role) and role[i] in ROLES else "material"
         row = m.SubjectFile(subject_id=sub.id, name=name, size_bytes=size, role=r, kind=kind, pages=est)
@@ -81,11 +82,12 @@ def upload_files(subject_id: str, response: Response, background: BackgroundTask
 def retry_file(file_id: str, background: BackgroundTasks, user: m.User = Depends(current_user), db: Session = Depends(get_db),
                manager: ProcessingManager = Depends(get_manager)):
     f = owned_file(db, user, file_id)
-    if f.stage in ("done", "failed"):
-        f.stage, f.detail, f.error = "queued", "Waiting in line", None
-        f.progress_done = f.progress_total = None
-        db.commit()
-        manager.submit(f.id, background)
+    if f.stage != "failed":
+        raise ApiError(409, "invalid", "Only failed files can be retried.")
+    f.stage, f.detail, f.error = "queued", "Waiting in line", None
+    f.progress_done = f.progress_total = None
+    db.commit()
+    manager.submit(f.id, background)
     return file_view(f)
 
 

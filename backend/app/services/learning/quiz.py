@@ -14,7 +14,7 @@ from ...errors import ApiError, invalid, not_found
 from ...views import progress_of, progress_view, source_ref
 from ..ai.base import AIProvider
 from ..processing.generation import top_up_pool
-from .rules import TopicProgress, apply_mcq_answer, initial_progress, is_misconception, placement_level
+from .rules import TopicProgress, apply_mcq_answer, initial_progress, is_misconception, placement_level, topic_status
 
 TOTAL = {"quiz": 10, "placement": 4}
 UNSEEN_MIN = 3  # top the pool up from the provider when fewer unseen questions than this remain
@@ -51,6 +51,15 @@ def progress_row(db: Session, user_id: str, topic: m.Topic) -> m.TopicProgressRo
         topic.progress = m.TopicProgressRow(topic_id=topic.id, user_id=user_id)
         db.flush()
     return topic.progress
+
+
+def sync_plan_steps(db: Session, topic: m.Topic, p: TopicProgress) -> None:
+    """Spec 4.3: the plan updates as quiz results come in. Steps for a topic that is no longer weak or not tested become done."""
+    if topic_status(p) in ("weak", "not_tested"):
+        return
+    for step in db.scalars(select(m.PlanStep).join(m.Plan, m.PlanStep.plan_id == m.Plan.id).where(
+            m.Plan.subject_id == topic.subject_id, m.PlanStep.topic_id == topic.id, m.PlanStep.done.is_(False))):
+        step.done = True
 
 
 def store_progress(db: Session, user_id: str, topic: m.Topic, p: TopicProgress) -> None:
@@ -136,7 +145,7 @@ def start_session(db: Session, user: m.User, topic: m.Topic, mode: str, provider
     active = active_session(db, user.id, topic.id)
     if active:
         if active.mode != mode:
-            raise ApiError(409, "invalid", "Finish or exit your current quiz first.")
+            raise ApiError(409, "invalid", "You have a quiz in progress for this topic. Resume it first.")
         return active, False
     progress = progress_of(topic)
     first = pick_question(db, topic, 1 if mode == "placement" else cap4(progress.level), [], provider)
@@ -151,7 +160,7 @@ def start_session(db: Session, user: m.User, topic: m.Topic, mode: str, provider
         if active is None:
             raise
         if active.mode != mode:
-            raise ApiError(409, "invalid", "Finish or exit your current quiz first.")
+            raise ApiError(409, "invalid", "You have a quiz in progress for this topic. Resume it first.")
         return active, False
     return qs, True
 
@@ -211,6 +220,7 @@ def submit_answer(db: Session, user: m.User, qs: m.QuizSession, topic: m.Topic, 
         qs.end_level = after.level
         qs.misconceptions = sum(a.misconception for a in qs.answers)
         qs.written_available = after.level >= 5 and not after.complete
+        sync_plan_steps(db, topic, after)
     else:
         level = n + 1 if qs.mode == "placement" else cap4(after.level)
         nxt = pick_question(db, topic, level, [a.question_id for a in qs.answers], provider)

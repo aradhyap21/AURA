@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 from fastapi import APIRouter, Depends, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
@@ -37,6 +39,7 @@ def create_plan(subject_id: str, body: JsonBody, user: m.User = Depends(current_
     minutes = body.get("minutes")
     if isinstance(minutes, bool) or not isinstance(minutes, (int, float)) or minutes != minutes or abs(minutes) == float("inf"):
         raise invalid("Tell us how many minutes you have.")
+    minutes = int(math.floor(minutes + 0.5))  # whole minutes, rounding halves up like the mock
     topics = [t for t in sub.topics if not t.archived]
     inputs = []
     for t in topics:
@@ -47,7 +50,7 @@ def create_plan(subject_id: str, body: JsonBody, user: m.User = Depends(current_
     for old in list(sub.plans):
         db.delete(old)
     db.flush()
-    plan = m.Plan(subject_id=sub.id, minutes=int(round(min(480, max(15, minutes)))))
+    plan = m.Plan(subject_id=sub.id, minutes=min(480, max(15, minutes)))
     db.add(plan)
     for i, d in enumerate(drafts):
         plan.steps.append(m.PlanStep(topic_id=d.topic_id, title=titles[d.topic_id], minutes=d.minutes, label=d.label, order=i))

@@ -6,7 +6,11 @@ from __future__ import annotations
 
 import io
 import math
+import os
 import re
+import shutil
+import subprocess
+import tempfile
 import time
 import zipfile
 
@@ -60,6 +64,61 @@ def estimate_pages(kind: str, size_bytes: int) -> int:
         return 1
     per = {"pdf": 100, "pptx": 200}.get(kind, 50)
     return max(1, math.ceil(size_bytes / KB / per))
+
+
+def count_pages(kind: str, fh) -> int | None:
+    """The real page or slide count of an uploaded file, read cheaply (no text extraction). None when it can't be counted."""
+    if kind not in ("pdf", "pptx"):
+        return None
+    try:
+        fh.seek(0)
+        if kind == "pdf":
+            import pdfplumber
+
+            with pdfplumber.open(fh) as pdf:
+                n = len(pdf.pages)
+        else:
+            with zipfile.ZipFile(fh) as z:
+                n = sum(1 for name in z.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", name))
+        return n if n > 0 else None
+    except Exception:  # noqa: BLE001  a damaged file is reported later, by the worker
+        return None
+    finally:
+        try:
+            fh.seek(0)
+        except Exception:  # noqa: BLE001
+            pass
+
+
+LEGACY_ERROR = "This is an older .ppt/.doc file. Save it as .pptx/.docx and upload it again."
+LEGACY_TARGET = {"ppt": "pptx", "doc": "docx"}
+
+
+def legacy_ext(name: str) -> str | None:
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    return ext if ext in LEGACY_TARGET else None
+
+
+def convert_legacy(ext: str, data: bytes, timeout_s: float = DEFAULT_TIMEOUT_S) -> bytes:
+    """Converts an old .ppt/.doc to .pptx/.docx with LibreOffice when `soffice` is on PATH, within the time budget."""
+    soffice = shutil.which("soffice")
+    if not soffice:
+        raise ExtractionError(LEGACY_ERROR)
+    target = LEGACY_TARGET[ext]
+    with tempfile.TemporaryDirectory(prefix="aura-convert-") as tmp:
+        src = os.path.join(tmp, f"in.{ext}")
+        with open(src, "wb") as fh:
+            fh.write(data)
+        try:
+            subprocess.run([soffice, "--headless", "--norestore", f"-env:UserInstallation=file://{tmp}/profile",
+                            "--convert-to", target, "--outdir", tmp, src],
+                           check=True, capture_output=True, timeout=max(1.0, timeout_s))
+            with open(os.path.join(tmp, f"in.{target}"), "rb") as fh:
+                return fh.read()
+        except subprocess.TimeoutExpired as e:
+            raise ExtractionError(TOO_COMPLEX) from e
+        except Exception as e:  # noqa: BLE001
+            raise ExtractionError(LEGACY_ERROR) from e
 
 
 _HEADING_NUM = re.compile(r"^\d+(\.\d+)*[.)]?\s+\S")

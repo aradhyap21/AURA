@@ -109,4 +109,21 @@ describe('Subject page', () => {
     expect(titles()).toEqual([b.title, a.title]);
     spy.mockRestore();
   });
+
+  it('edits the subject name and exam date in a dialog', async () => {
+    await renderSubject('sub_os');
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit subject' }));
+    const dialog = await screen.findByRole('dialog');
+    const name = within(dialog).getByLabelText('Subject name');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Operating Systems II');
+    fireEvent.change(within(dialog).getByLabelText('Exam date'), { target: { value: '2027-01-15' } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await vi.waitFor(async () => {
+      const s = await api.getSubject('sub_os');
+      expect(s.name).toBe('Operating Systems II');
+      expect(s.examDate).toBe('2027-01-15');
+    });
+    expect(await screen.findByText('Operating Systems II')).toBeInTheDocument();
+  });
 });

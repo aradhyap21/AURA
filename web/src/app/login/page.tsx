@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth/auth";
 import { safeNext } from "@/lib/auth/safeNext";
+import { demoLoginEnabled } from "@/lib/auth/demo";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -77,9 +78,11 @@ function LoginForm() {
               </button>
             </form>
           )}
-          <Button className="w-full bg-accent text-on-accent hover:bg-accent/90" onClick={async () => { await signInDemo(); router.replace(next); }}>
-            Try the demo
-          </Button>
+          {demoLoginEnabled() && (
+            <Button className="w-full bg-accent text-on-accent hover:bg-accent/90" onClick={async () => { await signInDemo(); router.replace(next); }}>
+              Try the demo
+            </Button>
+          )}
         </div>
       </div>
     </main>

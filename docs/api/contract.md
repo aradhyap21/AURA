@@ -15,7 +15,7 @@ Source of truth for shapes: `web/src/lib/api/types.ts`; for endpoints: `web/src/
 | 401 | `unauthorized` | Missing or invalid token |
 | 404 | `not_found` | Unknown id, or belongs to another user |
 | 409 | `invalid` | State conflict, for example written question below level 5 |
-| 429 | `limit_reached` | Subject, file, page or Ask limit (the `detail` says which: `too_many_subjects`, `too_many_files`, `too_many_pages`, `ask_limit`) |
+| 429 | `limit_reached` | Subject or Ask limit (the `detail` says which: `too_many_subjects`, `ask_limit`). File and page limits on upload are **not** 429: they are per-file rejections in a 207 response |
 | 500 | `server` | Unexpected failure (generic message) |
 
 Types named below (`Subject`, `TopicsResponse`, ...) are defined in `types.ts`.
@@ -45,8 +45,8 @@ Types named below (`Subject`, `TopicsResponse`, ...) are defined in `types.ts`.
 | Method and path | Request | Response |
 |---|---|---|
 | `GET /subjects/{id}/files` | none | 200 `SubjectFile[]` with current `stage`, `progress`, `detail`, `error` |
-| `POST /subjects/{id}/files` | multipart: repeated `file` and `role` parts (`material`, `past_paper`, `syllabus`), in matching order | 201 or **207** `{accepted: SubjectFile[], rejected: {name, reason}[]}`. 207 when at least one file is rejected (type, size > 50 MB, > 30 files, > 300 pages); other files still upload. `reason` is the friendly message |
-| `POST /files/{id}/retry` | none | 200 `SubjectFile` (re-queued) |
+| `POST /subjects/{id}/files` | multipart: repeated `file` and `role` parts (`material`, `past_paper`, `syllabus`), in matching order | 201 or **207** `{accepted: SubjectFile[], rejected: {name, reason}[]}`. 207 when at least one file is rejected (type, size > 50 MB, > 30 files, > 300 pages); other files still upload. `reason` is the friendly message. The web client sends **one file per request** (at most 2 in flight) because one request is capped at 200 MB. Page cap: the real page count of a PDF or the slide count of a PPTX is read at upload and used for the cap; the size estimate (R7) is only the fallback when counting fails. A file that would push the subject over 300 is rejected with "This file has {n} pages/slides, but this subject only has room for {left} more (limit 300)."; "This subject has reached 300 pages/slides." only when the subject is already full. Old `.ppt`/`.doc` files are accepted; the backend converts them with LibreOffice (`soffice`) when it is installed, otherwise the file fails with "This is an older .ppt/.doc file. Save it as .pptx/.docx and upload it again." |
+| `POST /files/{id}/retry` | none | 200 `SubjectFile` (re-queued). **409** `invalid` "Only failed files can be retried." for any other stage |
 | `DELETE /files/{id}` | none | 204 |
 
 ### Topics and sources
@@ -81,7 +81,7 @@ Types named below (`Subject`, `TopicsResponse`, ...) are defined in `types.ts`.
 |---|---|---|
 | `GET /topics/{id}/remediation` | none | 200 `Remediation` |
 | `GET /subjects/{id}/plan` | none | 200 `Plan` or **204** |
-| `POST /subjects/{id}/plan` | `{minutes}` (clamped to 15..480) | **201** `Plan`; replaces any earlier plan. 400 if `minutes` is not a number |
+| `POST /subjects/{id}/plan` | `{minutes}` (rounded to a whole number, then clamped to 15..480) | **201** `Plan`; replaces any earlier plan. 400 if `minutes` is not a number |
 | `PATCH /plans/{id}` | `{steps: [{id, done}], order: string[]}` | 200 `Plan`. 400 if `order` is not an exact permutation of the step ids, a step id is unknown or duplicated, or `done` is not a boolean |
 
 ### Ask AURA (streaming)
@@ -97,9 +97,11 @@ Types named below (`Subject`, `TopicsResponse`, ...) are defined in `types.ts`.
 ## Rulings now decided
 
 - **R6** A submit is a replay only when its `questionId` was answered earlier and is not the current question. Results are stored per answer. Unseen questions at a level are preferred before cycling; the pool is topped up from the AI provider when fewer than 3 unseen questions remain.
-- **R7** Pages count toward the 300-page cap unless the file failed.
+- **R7** Pages count toward the 300-page cap unless the file failed. A file's pages are its real page or slide count where it can be read at upload (PDF, PPTX), else the size estimate: pdf ceil(KB/100), pptx ceil(KB/200), docx/txt ceil(KB/50), image 1.
 - **R8** `PASS_MARK = 0.7` is the one pass threshold for written answers.
-- **R9** One active quiz per topic: same mode resumes (200), another mode is 409.
+- **R9** One active quiz per topic: same mode resumes (200), another mode is 409 "You have a quiz in progress for this topic. Resume it first."
+- **R10** A written answer changes progress only if the topic is still at the level the question was asked at; otherwise the result is returned (`passed` computed) and progress is untouched.
+- **R11** The plan updates as quiz results come in: when a quiz (or written answer) leaves a topic neither weak nor not tested, that topic's plan steps become `done`.
 
 ## Notes
 

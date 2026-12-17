@@ -34,8 +34,15 @@ export function SlideViewer({ sources, selectedId, onSelect }: { sources: Source
         <p className="truncate text-sm text-ink">{s ? `${s.fileName} · ${s.locator}` : "Loading…"}</p>
       </header>
       <div className="relative aspect-video overflow-hidden rounded-xl border border-line bg-chip">
-        {/* eslint-disable-next-line @next/next/no-img-element -- mock SVGs served from /public */}
-        {s && <img src={resolveApiUrl(s.imageUrl)} alt={`Slide: ${s.fileName} ${s.locator}`} className="size-full object-contain" />}
+        {s && s.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- mock SVGs served from /public
+          <img src={resolveApiUrl(s.imageUrl)} alt={`Slide: ${s.fileName} ${s.locator}`} className="size-full object-contain" />
+        ) : s ? (
+          <div data-testid="slide-placeholder" className="flex size-full flex-col items-center justify-center gap-1 p-4 text-center text-ink">
+            <p className="font-semibold">No preview for this file type</p>
+            <p className="text-sm">{s.fileName} · {s.locator}</p>
+          </div>
+        ) : null}
         {s?.caption && <p data-testid="slide-caption" className="absolute inset-x-0 bottom-0 bg-card/95 px-3 py-2 text-sm text-ink">{s.caption}</p>}
       </div>
       <div role="group" aria-label="Slides" className="flex flex-wrap gap-1.5">

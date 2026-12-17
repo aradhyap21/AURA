@@ -28,7 +28,7 @@ trap 'exit 130' INT TERM
 $PY -m uvicorn backend.app.main:app --reload --port 8000 &
 PIDS+=($!)
 
-(cd web && NEXT_PUBLIC_API_MODE=http NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api exec npm run dev) &
+(cd web && NEXT_PUBLIC_API_MODE=http NEXT_PUBLIC_DEMO_LOGIN=true NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api exec npm run dev) &
 PIDS+=($!)
 
 echo "AURA dev: API http://localhost:8000/api  web http://localhost:3000  (Ctrl-C stops both)"

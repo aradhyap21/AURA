@@ -200,9 +200,13 @@ describe.skipIf(!BACKEND)('http contract against the live backend', () => {
     const files = await until(() => api.listFiles(created.id), (fs) => fs.length === 2 && fs.every((f) => f.stage === 'done' || f.stage === 'failed'), 'files done');
     validate(arr(subjectFile), files, 'files');
     expect(files.map((f) => f.stage)).toEqual(['done', 'done']);
-    const retried = await api.retryFile(files[0].id);
+    expect(await api.retryFile(files[0].id).catch((e) => e)).toMatchObject({ status: 409, code: 'invalid', message: 'Only failed files can be retried.' });
+    const broken = await api.uploadFiles(created.id, [{ file: new File(['not a pdf at all'.repeat(50)], 'broken.pdf'), role: 'material' }]);
+    const failed = await until(() => api.listFiles(created.id), (fs) => fs.some((f) => f.id === broken.accepted[0].id && f.stage === 'failed'), 'broken fails');
+    const retried = await api.retryFile(failed.find((f) => f.stage === 'failed')!.id);
     validate(subjectFile, retried, 'retryFile');
     await until(() => api.listFiles(created.id), (fs) => fs.every((f) => f.stage === 'done' || f.stage === 'failed'), 'retry done');
+    await api.deleteFile(retried.id);
     const t = await api.listTopics(created.id);
     validate(topicsResponse, t, 'uploaded topics');
     expect(t.topics.length).toBeGreaterThan(0);

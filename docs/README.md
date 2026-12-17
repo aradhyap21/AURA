@@ -23,3 +23,6 @@
 | [operations/testing.md](operations/testing.md) | Vitest, Playwright, pytest: what each covers |
 | **Working notes** | |
 | [superpowers/](superpowers/) | Approved frontend design spec, mockups and build plan (paths are used by tooling; do not move) |
+
+## Build log
+- [Overnight build, 16–17 Dec 2026](build-log/2026-12-17-overnight-build.md): what was built, rulings made, open items. **Start here.**

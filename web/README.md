@@ -30,6 +30,10 @@ Settings, then Delete account, or clear the site's data (localStorage) in the br
 | `npm run build` / `npm start` | Production build and server |
 | `npm test` | Vitest unit tests |
 | `npm run lint` | ESLint |
-| `npm run e2e` | Playwright golden path and axe accessibility checks (builds and starts the app, mock mode) |
+| `npm run e2e` | Playwright golden path, slide image and axe accessibility checks (builds and starts the app, mock mode) |
+| `npm run e2e:http` | The same specs against the real backend (starts uvicorn from the repo root plus a `next start` build in http mode) |
+| `npm run test:contract` | Contract probe against a live backend; needs `AURA_BACKEND_URL` (see testing docs) |
 
-Playwright uses the preinstalled Chromium at `/opt/pw-browsers/chromium` (see `playwright.config.ts`). If your Chromium lives elsewhere, change `executablePath` there, or run `npx playwright install chromium` locally and remove the option.
+Playwright picks Chromium in this order: `PW_CHROMIUM_PATH` if set, else `/opt/pw-browsers/chromium` if it exists, else its own download (`npx playwright install chromium`). Playwright starts its own servers and never reuses ones already running (`reuseExistingServer: false`), so stop `npm run dev` first; ports 3000 (and 8000 for `e2e:http`) must be free. `@playwright/test` is pinned to 1.63.0 and `@axe-core/playwright` to 4.14.1.
+
+http mode (`NEXT_PUBLIC_API_MODE=http`) builds into `.next-http` so it does not clobber the mock build in `.next`.

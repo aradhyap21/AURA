@@ -7,6 +7,8 @@ type Stage = Pick<SubjectFile, 'stage' | 'progress' | 'detail' | 'error'>;
 type StageInput = Pick<SubjectFile, 'kind' | 'pages' | 'createdAt' | 'name'>;
 
 const CORRUPT_MESSAGE = "We couldn't open this file. It may be damaged or password-protected.";
+const LEGACY_MESSAGE = 'This is an older .ppt/.doc file. Save it as .pptx/.docx and upload it again.';
+const isLegacy = (f: StageInput) => /\.(ppt|doc)$/i.test(f.name) && /legacy/i.test(f.name);
 const isScan = (f: StageInput) => f.kind === 'image' || (f.kind === 'pdf' && /scan/i.test(f.name));
 
 /** Deterministic processing stage, derived only from elapsed seconds since upload. */
@@ -17,6 +19,7 @@ export function stageAt(file: StageInput, at: Date): Stage {
   if (t < 2) return mk('queued', 'Waiting in line');
   if (t < 4) return mk('extracting', 'Extracting text');
   if (/corrupt/i.test(file.name)) return mk('failed', 'Failed', null, CORRUPT_MESSAGE);
+  if (isLegacy(file)) return mk('failed', 'Failed', null, LEGACY_MESSAGE);
   if (isScan(file)) {
     const end = 0.1 * file.pages;
     const el = t - 4;

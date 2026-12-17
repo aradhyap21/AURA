@@ -17,6 +17,7 @@ docs/        Product, architecture, API, decisions (ADRs), operations. Start at 
 ```bash
 # Frontend with the mock API (no backend, no accounts needed)
 cd web && npm install && npm run dev        # http://localhost:3000
+# See web/README.md for modes, scripts and tests
 
 # Backend (see docs/operations/local-development.md)
 pip install -r backend/requirements.txt -r aura_core/requirements.txt

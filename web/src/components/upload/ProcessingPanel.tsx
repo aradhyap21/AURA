@@ -12,6 +12,9 @@ const STAGE_LABEL: Record<FileStage, string> = {
 const Icon = ({ kind }: { kind: SubjectFile["kind"] }) =>
   kind === "pptx" ? <Presentation className="size-5" aria-hidden /> : kind === "image" ? <ImageIcon className="size-5" aria-hidden /> : <FileText className="size-5" aria-hidden />;
 
+const stageLabel = (f: SubjectFile) =>
+  f.stage === "diagrams" && f.detail?.startsWith("Building topics") ? "Building topics" : STAGE_LABEL[f.stage];
+
 export function ProcessingPanel({ subjectId }: { subjectId: string }) {
   const { data: files } = useFiles(subjectId);
   const retry = useRetryFile();
@@ -36,10 +39,15 @@ export function ProcessingPanel({ subjectId }: { subjectId: string }) {
                 </div>
                 <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold text-ink ${f.stage === "failed" ? "bg-bad-bg" : "bg-chip"}`}>
                   {f.stage === "failed" && <span aria-hidden className="size-2 rounded-full bg-bad" />}
-                  {STAGE_LABEL[f.stage]}
+                  {stageLabel(f)}
                 </span>
               </div>
-              {active && f.stage !== "queued" && (
+              {active && f.stage !== "queued" && !f.progress && (
+                <div role="progressbar" aria-label={`${f.name} working`} aria-valuetext="Working…" className="h-1.5 overflow-hidden rounded-full bg-chip">
+                  <div className="h-full w-1/3 animate-pulse rounded-full bg-accent" />
+                </div>
+              )}
+              {active && f.stage !== "queued" && f.progress && (
                 <div role="progressbar" aria-label={`${f.name} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-1.5 overflow-hidden rounded-full bg-chip">
                   <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
                 </div>

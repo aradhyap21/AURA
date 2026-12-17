@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from ...models import Subject, SubjectFile, Topic
 from ..ai.base import AIProvider
 from ..storage import Storage
-from .extract import DEFAULT_TIMEOUT_S, ExtractionError, GENERIC_ERROR, convert_legacy, extract, legacy_ext
+from .extract import DEFAULT_TIMEOUT_S, Budget, ExtractionError, GENERIC_ERROR, convert_legacy, extract, legacy_ext
 from .rebuild import BUILD_STAGE, rebuild_subject
 from .segment import parse_syllabus, split_questions
 
@@ -107,11 +107,12 @@ class ProcessingManager:
             try:
                 if f.kind == "image":
                     _stage(db, f, "ocr", "Reading text from the image (OCR)")
+                budget = Budget(self.timeout_s)  # one allowance for the whole file: conversion + extraction
                 old = legacy_ext(f.name)
                 if old:  # .ppt/.doc: convert with LibreOffice when it is installed, else fail with an honest message
                     _stage(db, f, "extracting", "Converting an older file")
-                    data = convert_legacy(old, data, self.timeout_s)
-                chunks, pages = extract(f.kind, data, self.timeout_s)
+                    data = convert_legacy(old, data, budget)
+                chunks, pages = extract(f.kind, data, budget=budget)
             except ExtractionError as e:
                 f.stage, f.detail, f.error = "failed", "Failed", e.message
                 f.progress_done = f.progress_total = None

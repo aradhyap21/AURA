@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { setTokenGetter } from "@/lib/api/client";
 import { getSupabase, supabaseEnabled } from "./supabase";
@@ -133,13 +133,13 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, loading, signedOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const search = useSearchParams().toString();
   useEffect(() => {
     if (loading || user || signedOut) return;
-    const hash = typeof window === "undefined" ? "" : window.location.hash;
-    const next = pathname + (search ? `?${search}` : "") + hash;
+    // Read the query and hash from the location at redirect time. (useSearchParams would need a Suspense
+    // boundary, which breaks prerendering when the app renders without the mock boot gate, i.e. in http mode.)
+    const next = pathname + window.location.search + window.location.hash;
     router.replace("/login?next=" + encodeURIComponent(next));
-  }, [loading, user, signedOut, router, pathname, search]);
+  }, [loading, user, signedOut, router, pathname]);
   if (loading || !user) {
     return (
       <div role="status" aria-label="Loading" className="flex min-h-screen items-center justify-center">

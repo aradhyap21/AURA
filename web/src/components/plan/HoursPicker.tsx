@@ -42,7 +42,7 @@ export function HoursPicker({ onBuild, pending, label = "Build my plan", initial
       </label>
       {!inRange && <p role="alert" className="text-sm text-ink">Choose between 0.25 and 8 hours.</p>}
       {inRange && !quarter && <p role="alert" className="text-sm text-ink">Use quarter-hour steps, e.g. 1.25</p>}
-      <Button className="bg-accent text-on-accent hover:bg-accent/90" disabled={!valid || pending} onClick={() => onBuild(Math.round(hours * 60))}>{label}</Button>
+      <Button className="bg-accent text-on-accent hover:bg-accent/90" disabled={!valid} aria-disabled={pending || undefined} onClick={() => { if (!pending) onBuild(Math.round(hours * 60)); }}>{label}</Button>
     </section>
   );
 }

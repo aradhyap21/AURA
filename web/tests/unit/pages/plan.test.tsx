@@ -14,6 +14,7 @@ vi.mock('next/navigation', () => ({
 
 import { setupMockApi } from '../helpers/mockServer';
 import { AuthProvider } from '@/lib/auth/auth';
+import { loadState, saveState } from '@/mocks/db';
 import PlanPage from '@/app/app/subjects/[subjectId]/plan/page';
 
 setupMockApi('demo-student');
@@ -47,7 +48,7 @@ describe('Plan page', () => {
     await renderPage();
     await build();
     expect(within(rows()[0]).getByText('CPU Scheduling Algorithms: fix misconception')).toBeInTheDocument();
-    const mins = Number(screen.getByTestId('plan-total').getAttribute('data-planned'));
+    const mins = Number(screen.getByTestId('plan-total-minutes').getAttribute('data-planned'));
     expect(mins).toBeLessThanOrEqual(120);
   });
 
@@ -151,6 +152,78 @@ describe('Plan page', () => {
     await userEvent.type(input, '1.3');
     expect(screen.getByText('Use quarter-hour steps, e.g. 1.25')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Build my plan' })).toBeDisabled();
+  });
+
+  it('queues two quick ticks instead of dropping the second', async () => {
+    const first = await renderPage();
+    await build();
+    const boxes = rows().map((r) => within(r).getByRole('checkbox'));
+    await userEvent.click(boxes[0]);
+    await userEvent.click(boxes[1]);
+    await waitFor(() => {
+      expect(within(rows()[0]).getByRole('checkbox')).toBeChecked();
+      expect(within(rows()[1]).getByRole('checkbox')).toBeChecked();
+    });
+    first.unmount();
+    await renderPage();
+    await screen.findByText(/planned of 2 h/);
+    expect(within(rows()[0]).getByRole('checkbox')).toBeChecked();
+    expect(within(rows()[1]).getByRole('checkbox')).toBeChecked();
+  });
+
+  it('Retry rebuilds the payload from the latest plan after a failed save', async () => {
+    await renderPage();
+    await build();
+    const real = api.updatePlan;
+    const spy = vi.spyOn(api, 'updatePlan').mockRejectedValueOnce(new ApiError(400, 'invalid', 'The plan changed. Reload and try again.'));
+    await userEvent.click(within(rows()[0]).getByRole('checkbox'));
+    await screen.findByRole('alert');
+    // the plan changes on the server meanwhile: step 3 gets ticked
+    const st = loadState('demo-student');
+    st.plans[0].steps[2].done = true;
+    saveState(st);
+    const step3 = st.plans[0].steps[2].id;
+    spy.mockImplementation(real);
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+    const payload = spy.mock.calls[1][1];
+    expect(payload.steps.find((x) => x.id === step3)?.done).toBe(true);
+    expect(payload.steps[0].done).toBe(true);
+    vi.restoreAllMocks();
+  });
+
+  it('does not announce or move focus when a move fails', async () => {
+    await renderPage();
+    await build();
+    vi.spyOn(api, 'updatePlan').mockRejectedValueOnce(new ApiError(400, 'invalid', 'The plan changed. Reload and try again.'));
+    await userEvent.click(within(rows()[1]).getByRole('button', { name: /Move up/ }));
+    await screen.findByRole('alert');
+    expect(screen.queryByText(/Moved to position/)).not.toBeInTheDocument();
+    expect(screen.getByText("Couldn't move the step.")).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
+  it('resets the drag source on dragend so a later drop does nothing', async () => {
+    await renderPage();
+    await build();
+    const ids = rows().map((r) => r.getAttribute('data-step-id'));
+    const { fireEvent } = await import('@testing-library/react');
+    fireEvent.dragStart(rows()[0]);
+    fireEvent.dragEnd(rows()[0]);
+    fireEvent.drop(rows()[1]);
+    await act(async () => {});
+    expect(rows().map((r) => r.getAttribute('data-step-id'))).toEqual(ids);
+  });
+
+  it('reorders by drag and drop', async () => {
+    await renderPage();
+    await build();
+    const ids = rows().map((r) => r.getAttribute('data-step-id'));
+    const { fireEvent } = await import('@testing-library/react');
+    fireEvent.dragStart(rows()[0]);
+    fireEvent.dragOver(rows()[1]);
+    fireEvent.drop(rows()[1]);
+    await waitFor(() => expect(rows()[1].getAttribute('data-step-id')).toBe(ids[0]));
   });
 });
 

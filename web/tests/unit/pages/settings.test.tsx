@@ -82,14 +82,23 @@ describe('Settings page', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it('still goes home when sign-out fails after a successful deletion', async () => {
+  it('clears the cache before sign-out starts and still goes home when storage throws during sign-out', async () => {
     await renderPage();
     await userEvent.click(screen.getByRole('button', { name: 'Delete account' }));
     const dlg = await screen.findByRole('dialog');
     await userEvent.type(within(dlg).getByLabelText(/Type DELETE/), 'DELETE');
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    const real = window.localStorage.removeItem.bind(window.localStorage);
+    let cachedWhenSignOutStarted = -1;
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation((k: string) => {
+      cachedWhenSignOutStarted = client.getQueryCache().getAll().filter((q) => q.state.data !== undefined).length;
+      real(k);
+      throw new Error('sign-out boom');
+    });
     await userEvent.click(within(dlg).getByRole('button', { name: 'Delete my account' }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
+    expect(cachedWhenSignOutStarted).toBe(0);
+    expect(client.getQueryCache().getAll().every((q) => q.state.data === undefined)).toBe(true);
     vi.restoreAllMocks();
   });
 

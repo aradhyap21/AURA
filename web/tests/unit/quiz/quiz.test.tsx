@@ -82,6 +82,54 @@ describe('Quiz page', () => {
     expect(screen.getAllByRole('radio')[2]).toBeChecked();
   });
 
+  it('Shift+Enter neither submits nor advances', async () => {
+    const s = await start();
+    await renderQuiz(s.id);
+    await screen.findByText('1 / 10');
+    await userEvent.keyboard('b4');
+    await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+    expect((await api.getQuiz(s.id)).answers).toHaveLength(0);
+    expect(check()).toBeEnabled();
+  });
+
+  it('Shift+B selects option B and Shift+4 sets confidence', async () => {
+    const s = await start();
+    await renderQuiz(s.id);
+    await screen.findByText('1 / 10');
+    await userEvent.keyboard('{Shift>}B{/Shift}');
+    expect(screen.getAllByRole('radio')[1]).toBeChecked();
+    await userEvent.keyboard('{Shift>}4{/Shift}');
+    expect(screen.getByRole('radio', { name: 'Sure' })).toBeChecked();
+  });
+
+  it('during review only the picked option has aria-checked true', async () => {
+    const s = await start();
+    await renderQuiz(s.id);
+    await screen.findByText('1 / 10');
+    const wrong = (correctIndexOf(s.current!.id) + 1) % 4;
+    await pickWith('abcd'[wrong], '3');
+    await userEvent.keyboard('{Enter}');
+    await screen.findByRole('button', { name: /Next question/ });
+    const checked = screen.getAllByRole('radio').filter((r) => r.getAttribute('aria-checked') === 'true');
+    expect(checked).toHaveLength(1);
+    expect(checked[0]).toBe(screen.getAllByRole('radio')[wrong]);
+    expect(screen.getByText('(Correct answer)')).toBeInTheDocument();
+  });
+
+  it('moves focus to the results heading after the last question', async () => {
+    const s = await start('placement');
+    await renderQuiz(s.id);
+    for (let i = 0; i < 4; i++) {
+      const cur = (await api.getQuiz(s.id)).current!;
+      await screen.findByText(cur.text);
+      await pickWith('abcd'[correctIndexOf(cur.id)], '4');
+      await userEvent.keyboard('{Enter}');
+      await userEvent.click(await screen.findByRole('button', { name: /Next question|See results/ }));
+    }
+    const h = await screen.findByRole('heading', { name: /You start at / });
+    await waitFor(() => expect(document.activeElement).toBe(h));
+  });
+
   it('flags a confident wrong answer as a misconception', async () => {
     const s = await start();
     await renderQuiz(s.id);

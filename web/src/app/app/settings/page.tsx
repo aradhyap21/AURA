@@ -43,12 +43,12 @@ export default function SettingsPage() {
     try {
       await delAccount.mutateAsync();
     } catch (e) { setFailed(e); setAccountOpen(false); return; }
+    qc.clear();
     try {
       await signOut(); // sets the explicit sign-out flag first
     } catch (e) {
       console.error("sign-out failed after account deletion", e);
     } finally {
-      qc.clear();
       router.replace("/");
     }
   };
@@ -113,7 +113,7 @@ export default function SettingsPage() {
           </DialogHeader>
           {subjectError != null && <ErrorState error={subjectError} />}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setTarget(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => { setTarget(null); setSubjectError(null); }}>Cancel</Button>
             <Button disabled={delSubject.isPending} variant="outline" className="border-2 border-bad" onClick={() => void confirmSubject()}>Delete subject</Button>
           </DialogFooter>
         </DialogContent>

@@ -72,7 +72,7 @@ Supabase sign-in is optional; with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_S
 | `CORS_ORIGINS` | backend | `http://localhost:3000` | Allowed origins |
 | `ALLOW_DEMO_AUTH` | backend | `false` | `demo.<id>` tokens. `make dev`, `scripts/dev.sh` and `make test` set it to `true`; running uvicorn by hand needs `ALLOW_DEMO_AUTH=true`. The app will not start with it on while `SUPABASE_JWT_SECRET` is set (unless `ALLOW_DEMO_AUTH_IN_PROD=true`) |
 | `SUPABASE_JWT_SECRET` | backend | empty | Verify Supabase JWTs |
-| `SEED_DEMO_SUBJECT` | backend | `true` | Seed subject for new users |
+| `SEED_DEMO_SUBJECT` | backend | `false` (make dev and dev.sh set true) | Seed subject for new users |
 | `STORAGE_DIR` | backend | `./storage` | Upload directory |
 | `WORKERS` | backend | `2` | Processing threads |
 | `AI_PROVIDER` | backend | `auto` | `auto`, `nim`, `heuristic` |

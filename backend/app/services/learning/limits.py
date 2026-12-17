@@ -36,3 +36,14 @@ def check_file(name: str, size_bytes: int, existing_file_count: int) -> str | No
 
 def rejection_message(r: str) -> str:
     return MESSAGES[r]
+
+
+def page_room_message(pages: int, left: int) -> str:
+    """One file that would push the subject over the page cap, while the subject is not yet full."""
+    return f"This file has {pages} pages/slides, but this subject only has room for {left} more (limit {LIMITS['pagesPerSubject']})."
+
+
+def page_cap_message(file_pages: int, used_pages: int) -> str:
+    """Rejection text for a file over the page cap: 'reached 300' only when the subject is already full."""
+    left = LIMITS["pagesPerSubject"] - used_pages
+    return rejection_message("too_many_pages") if left <= 0 else page_room_message(file_pages, left)

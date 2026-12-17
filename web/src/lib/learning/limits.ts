@@ -27,3 +27,14 @@ const MESSAGES: Record<FileRejection | 'too_many_pages' | 'too_many_subjects' | 
 export function rejectionMessage(r: FileRejection | 'too_many_pages' | 'too_many_subjects' | 'ask_limit'): string {
   return MESSAGES[r];
 }
+
+/** One file that would push the subject over the page cap, while the subject is not yet full. */
+export function pageRoomMessage(filePages: number, left: number): string {
+  return `This file has ${filePages} pages/slides, but this subject only has room for ${left} more (limit ${LIMITS.pagesPerSubject}).`;
+}
+
+/** Rejection text for a file over the page cap: "reached 300" only when the subject is already full. */
+export function pageCapMessage(filePages: number, usedPages: number): string {
+  const left = LIMITS.pagesPerSubject - usedPages;
+  return left <= 0 ? rejectionMessage('too_many_pages') : pageRoomMessage(filePages, left);
+}

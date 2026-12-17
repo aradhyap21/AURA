@@ -49,10 +49,10 @@ def test_thirty_file_limit_and_page_cap(client):
     assert r.status_code == 207 and r.json()["accepted"] == []
     assert r.json()["rejected"][0]["reason"] == "A subject can hold up to 30 files."
     sid2 = new_subject(client)
-    # 15 MB of pdf is estimated at 154 pages; two of them exceed 300
+    # (not real PDFs, so the size estimate applies) 15 MB of pdf is estimated at 154 pages; two of them exceed 300
     r = upload(client, sid2, [("a.pdf", b"x" * (15 * MB), "material"), ("b.pdf", b"x" * (15 * MB), "material")])
     assert r.status_code == 207 and len(r.json()["accepted"]) == 1
-    assert r.json()["rejected"][0]["reason"] == "This subject has reached 300 pages/slides."
+    assert r.json()["rejected"][0]["reason"] == "This file has 154 pages/slides, but this subject only has room for 146 more (limit 300)."
 
 
 def test_failed_file_does_not_count_toward_pages_and_retry(client):

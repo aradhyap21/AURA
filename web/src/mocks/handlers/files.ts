@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import type { FileRole, SubjectFile } from '@/lib/api/types';
-import { LIMITS, checkFile, rejectionMessage } from '@/lib/learning/limits';
+import { LIMITS, checkFile, pageCapMessage, rejectionMessage } from '@/lib/learning/limits';
 import { stageAt } from '../processing';
 import { errorResponse, notFound, now, ownedSubject, withUser } from './context';
 
@@ -45,7 +45,7 @@ export const fileHandlers = [
       if (rej) { rejected.push({ name: file.name, reason: rejectionMessage(rej) }); return; }
       const kind = kindOf(file.name);
       const p = pagesFor(kind, file.size);
-      if (pages + p > LIMITS.pagesPerSubject) { rejected.push({ name: file.name, reason: rejectionMessage('too_many_pages') }); return; }
+      if (pages + p > LIMITS.pagesPerSubject) { rejected.push({ name: file.name, reason: pageCapMessage(p, pages) }); return; }
       const r = roles[i];
       const role = ROLES.includes(r as FileRole) ? (r as FileRole) : 'material';
       counter += 1;

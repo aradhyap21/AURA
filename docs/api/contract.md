@@ -62,7 +62,7 @@ Types named below (`Subject`, `TopicsResponse`, ...) are defined in `types.ts`.
 
 | Method and path | Request | Response |
 |---|---|---|
-| `POST /topics/{id}/quizzes` | `{mode: "quiz"|"placement"}` | **201** new `QuizSession`; **200** the existing unfinished session of the same mode; **409** `invalid` "Finish or exit your current quiz first." when the unfinished session is in the other mode (R9) |
+| `POST /topics/{id}/quizzes` | `{mode: "quiz"|"placement"}` | **201** new `QuizSession`; **200** the existing unfinished session of the same mode; **409** `invalid` "You have a quiz in progress for this topic. Resume it first." when the unfinished session is in the other mode (R9) |
 | `GET /topics/{id}/quizzes/active` | none | 200 `QuizSession` or **204** |
 | `GET /quizzes/{id}` | none | 200 `QuizSession` (resume after reload) |
 | `POST /quizzes/{id}/answers` | `{questionId, optionIndex: 0..3, confidence: 1..5}` | 200 `AnswerResult`. A replay (R6: the `questionId` was answered earlier and is not the current question) returns the stored result with no state change; the current question is always a new answer. 400 `invalid` if neither current nor answered earlier, or if `optionIndex`/`confidence` are out of range. `correctIndex` is only ever sent in the result |

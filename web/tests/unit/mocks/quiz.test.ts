@@ -126,6 +126,6 @@ describe('quiz', () => {
     expect((await post('quiz')).status).toBe(200);
     const r = await post('placement');
     expect(r.status).toBe(409);
-    expect(await r.json()).toMatchObject({ code: 'invalid', message: 'Finish or exit your current quiz first.' });
+    expect(await r.json()).toMatchObject({ code: 'invalid', message: 'You have a quiz in progress for this topic. Resume it first.' });
   });
 });

@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     allow_demo_auth: bool = Field(False, alias="ALLOW_DEMO_AUTH")  # fails closed; dev.sh, make and tests set it true
     allow_demo_auth_in_prod: bool = Field(False, alias="ALLOW_DEMO_AUTH_IN_PROD")
     supabase_jwt_secret: str = Field("", alias="SUPABASE_JWT_SECRET")
-    seed_demo_subject: bool = Field(True, alias="SEED_DEMO_SUBJECT")
+    seed_demo_subject: bool = Field(False, alias="SEED_DEMO_SUBJECT")  # dev.sh, make and the tests set it true
     ai_provider: str = Field("auto", alias="AI_PROVIDER")  # auto | nim | heuristic
     nvidia_api_key: str = Field("", alias="NVIDIA_API_KEY")
     nim_model: str = Field("meta/llama-3.1-8b-instruct", alias="NIM_MODEL")

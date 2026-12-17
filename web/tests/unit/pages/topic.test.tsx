@@ -93,7 +93,7 @@ describe('Topic page', () => {
     await act(async () => { await api.startQuiz('top_paging', 'quiz'); });
     await renderTopic('top_paging');
     await userEvent.click(await screen.findByRole('button', { name: 'Take placement test' }));
-    expect(await screen.findByText('Finish or exit your current quiz first.')).toBeInTheDocument();
+    expect(await screen.findByText('You have a quiz in progress for this topic. Resume it first.')).toBeInTheDocument();
   });
 
   it('strips attributes, entity tricks, split tags and keeps nesting', () => {
